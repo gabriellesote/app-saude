@@ -1,6 +1,6 @@
 {
-  "versionCode": 1,
-  "versionName": "1.0",
+  "versionCode": 2,
+  "versionName": "1.1",
   "apk": "https://raw.githubusercontent.com/gabriellesote/app-saude/main/atualizacao/jabu-saude.apk",
-  "notes": "Primeira versão: remédios com lembretes, ciclo e sintomas, meta de calorias e diário de alimentos."
+  "notes": "Ajustes de texto na tela inicial e no anel de calorias."
 }

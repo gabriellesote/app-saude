@@ -161,7 +161,7 @@ function whenText(d) {
   const dd = daysBetween(ymd(now), ymd(d));
   if (d < now) {
     const late = daysBetween(ymd(d), ymd(now));
-    return { text: late === 0 ? 'era hoje às ' + fmtTime(d) : 'atrasado há ' + late + (late === 1 ? ' dia' : ' dias'), cls: 'late', label: 'Atrasado' };
+    return { text: late === 0 ? 'era para hoje às ' + fmtTime(d) : 'atrasada há ' + late + (late === 1 ? ' dia' : ' dias'), cls: 'late', label: 'Atrasado' };
   }
   if (dd === 0) return { text: 'hoje às ' + fmtTime(d), cls: 'warn', label: 'Hoje' };
   if (dd === 1) return { text: 'amanhã às ' + fmtTime(d), cls: 'warn', label: 'Amanhã' };
@@ -519,7 +519,7 @@ function ring(value, goal, size) {
   return '<div class="ring" style="width:' + size + 'px;height:' + size + 'px"><svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '">' +
     '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="#F6E6DF" stroke-width="12"/>' +
     '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="' + (over ? '#E2674E' : '#F9876F') + '" stroke-width="12" stroke-linecap="round" opacity="' + (pct > 0 ? 1 : 0) + '" stroke-dasharray="' + (C * pct).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/></svg>' +
-    '<div class="center"><div><div class="big" style="font-size:' + (size > 120 ? 30 : 22) + 'px">' + round(value) + '</div><div class="tiny muted">' + (goal ? 'de ' + goal + ' kcal' : 'kcal') + '</div></div></div></div>';
+    '<div class="center"><div><div class="big" style="font-size:' + (size > 120 ? 30 : 22) + 'px">' + round(value) + '</div><div class="tiny muted">' + (goal && size > 110 ? 'de ' + goal + ' kcal' : 'kcal') + '</div></div></div></div>';
 }
 function dayLabel(d) {
   const diff = daysBetween(today(), d);
@@ -670,7 +670,7 @@ function renderHome() {
   let msg = 'Que bom te ver por aqui. Vamos cuidar de você hoje?', mood = 'feliz', prop = 'coracao';
   if (med) {
     const n = nextDose(med), w = whenText(n);
-    if (w.cls === 'late') { msg = 'Miau! ' + med.name + ' está ' + w.text + '. Já tomou?'; mood = 'alerta'; prop = 'pilula'; }
+    if (w.cls === 'late') { msg = 'Miau! A dose de ' + med.name + (w.text.indexOf('era') === 0 ? ' ' : ' está ') + w.text + '. Já tomou?'; mood = 'alerta'; prop = 'pilula'; }
     else if (w.label === 'Hoje' || w.label === 'Amanhã') { msg = med.name + ': a próxima dose é ' + w.text + '.'; prop = 'pilula'; }
   }
   if (!S.meds.length && !c.ready) msg = 'Oi! Eu sou a Jabu. Comece pelo seu perfil e pelos seus remédios.';
