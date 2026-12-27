@@ -1,6 +1,6 @@
 {
-  "versionCode": 6,
-  "versionName": "1.5",
+  "versionCode": 7,
+  "versionName": "1.6",
   "apk": "https://raw.githubusercontent.com/gabriellesote/app-saude/main/atualizacao/jabu-saude.apk",
-  "notes": "Perfil novo em forma de ficha, com água e calorias por dia, peso meta e suas metas. As configurações agora ficam numa tela separada."
+  "notes": "Perfil mais bonitinho: cartão de topo novo, atributos em cards coloridos, anel do peso meta e metas com progresso."
 }

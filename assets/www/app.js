@@ -114,9 +114,10 @@ const I = {
   list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
   heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
   refresh: '<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5"/>',
+  sparkle: '<path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/>',
   gear: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/>',
   ruler: '<rect x="3" y="8" width="18" height="8" rx="2"/><path d="M7 8v3M11 8v4M15 8v3M19 8v2"/>',
-  scale: '<rect x="3" y="4" width="18" height="16" rx="4"/><path d="M8.5 10a5 5 0 0 1 7 0l-2.5 2.5"/>'
+  scale: '<rect x="3.5" y="4" width="17" height="16" rx="4.5"/><path d="M8 10a4 4 0 0 1 8 0z"/><path d="M12 10l1.6-2.2"/>',
 };
 const badge = (n, tone) => '<div class="badge' + (tone ? ' ' + tone : '') + '">' + ico(n, 30) + '</div>';
 const ico = (n, size) => '<svg width="' + (size || 22) + '" height="' + (size || 22) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + I[n] + '</svg>';
@@ -496,49 +497,76 @@ function initials(name) {
   if (!p.length) return '';
   return (p[0][0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase();
 }
-function stat(icon, label, value, unit, sub) {
-  return '<div class="stat">' + ico(icon, 20) + '<span>' + esc(label) + '</span><b>' + (value == null || value === '' ? '–' : esc(value) + (unit ? '<small> ' + esc(unit) + '</small>' : '')) + '</b>' + (sub ? '<em>' + esc(sub) + '</em>' : '') + '</div>';
+function foodStreak() {
+  let d = S.food[today()] && S.food[today()].length ? today() : addDays(today(), -1), n = 0;
+  while (S.food[d] && S.food[d].length) { n++; d = addDays(d, -1); }
+  return n;
 }
+function tile(icon, tone, label, value, unit, sub) {
+  return '<div class="tile ' + tone + '"><div class="tile-ico">' + ico(icon, 20) + '</div><span>' + esc(label) + '</span><b>' + (value == null || value === '' ? '–' : esc(value) + (unit ? '<small> ' + esc(unit) + '</small>' : '')) + '</b>' + (sub ? '<em>' + esc(sub) + '</em>' : '') + '</div>';
+}
+function ringSmall(pct, size, label, sub) {
+  const r = (size - 12) / 2, C = 2 * Math.PI * r;
+  return '<div class="ring" style="width:' + size + 'px;height:' + size + 'px"><svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '">' +
+    '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="' + PAL.track + '" stroke-width="10"/>' +
+    '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="' + PAL.primary + '" stroke-width="10" stroke-linecap="round" opacity="' + (pct > 0 ? 1 : 0) + '" stroke-dasharray="' + (C * pct).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/></svg>' +
+    '<div class="center"><div><div class="big" style="font-size:' + Math.round(size * 0.24) + 'px">' + esc(label) + '</div>' + (sub ? '<div class="tiny muted">' + esc(sub) + '</div>' : '') + '</div></div></div>';
+}
+const HERO_DECO = '<svg class="deco" viewBox="0 0 360 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+  '<circle cx="320" cy="20" r="70" fill="#fff" opacity=".13"/><circle cx="30" cy="190" r="60" fill="#fff" opacity=".1"/><circle cx="250" cy="185" r="26" fill="#fff" opacity=".12"/>' +
+  '<path d="M60 40l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#fff" opacity=".55"/><path d="M318 84l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#fff" opacity=".6"/>' +
+  '<path d="M44 100c-5-3.5-8-6.4-8-9.4a4.2 4.2 0 0 1 8-1.6a4.2 4.2 0 0 1 8 1.6c0 3-3 5.9-8 9.4z" fill="#fff" opacity=".4"/>' +
+  '<path d="M276 52c-4-2.8-6.4-5.1-6.4-7.5a3.4 3.4 0 0 1 6.4-1.3a3.4 3.4 0 0 1 6.4 1.3c0 2.4-2.4 4.7-6.4 7.5z" fill="#fff" opacity=".45"/>' +
+  '<circle cx="150" cy="26" r="3" fill="#fff" opacity=".5"/><circle cx="210" cy="160" r="2.5" fill="#fff" opacity=".5"/></svg>';
+
 function renderProfile() {
   if (view.settings) return renderSettings();
   const p = S.profile, c = calc(), kg = currentWeight(), age = ageFrom(p.birth), cm = num(p.height);
   const ws = S.weights.slice().sort((a, b) => a.d < b.d ? -1 : 1);
   const act = (ACTIVITY.find((a) => a[0] === p.activity) || ACTIVITY[1])[1];
   const pace = (PACE.find((a) => a[0] === p.pace) || PACE[1]);
-  const water = waterLiters(kg);
+  const water = waterLiters(kg), cups = water ? Math.round(water * 1000 / 250) : null;
+  const goals = S.goals || [], doneN = goals.filter((g) => g.done).length, streak = foodStreak();
+  const keep = c.ready && c.bmi < 18.5;
   // peso meta
   const target = num(p.targetWeight), start = firstWeight();
-  let goalBlock = '';
+  let goalBlock;
   if (target && kg) {
     const from = start ? start.kg : kg, total = from - target, done = from - kg;
     const pct = total > 0 ? Math.max(0, Math.min(1, done / total)) : (kg <= target ? 1 : 0);
     const left = Math.round((kg - target) * 10) / 10;
-    goalBlock = '<div class="goal-main"><div class="row between"><b>Peso meta: ' + fmtKg(target) + ' kg</b><span class="small muted">' + (left > 0 ? 'faltam ' + fmtKg(left) + ' kg' : 'meta alcançada') + '</span></div>' +
-      '<div class="bar" style="margin:10px 0 6px"><i style="width:' + Math.round(pct * 100) + '%"></i></div>' +
-      '<div class="row between tiny muted"><span>início ' + fmtKg(from) + ' kg</span><span>agora ' + fmtKg(kg) + ' kg</span></div></div>';
+    goalBlock = '<div class="goal-card">' + ringSmall(pct, 92, Math.round(pct * 100) + '%', 'da meta') +
+      '<div class="grow"><span class="tiny muted">Peso meta</span><b class="gc-big">' + fmtKg(target) + ' kg</b>' +
+      '<p class="small" style="margin-top:2px">' + (left > 0 ? 'Faltam <b>' + fmtKg(left) + ' kg</b>' : '<b>Meta alcançada!</b>') + '</p>' +
+      '<div class="gc-pills"><span>início ' + fmtKg(from) + '</span><span>agora ' + fmtKg(kg) + '</span></div></div></div>';
   } else {
-    goalBlock = '<button class="goal-main add" data-act="profile-edit">' + ico('plus', 18) + 'Definir um peso meta</button>';
+    goalBlock = '<button class="goal-card add" data-act="profile-edit"><div class="tile-ico">' + ico('plus', 20) + '</div><div class="grow"><b>Definir um peso meta</b><span class="small muted">Acompanhe quanto falta para chegar lá.</span></div>' + ico('right', 18) + '</button>';
   }
-  const goals = S.goals || [];
   return '<div class="top"><div><h1>Perfil</h1><div class="sub">Sua ficha</div></div><button class="icon-btn" data-act="settings" aria-label="Configurações">' + ico('gear', 22) + '</button></div>' +
-    '<div class="hero-card"><div class="avatar">' + (initials(p.name) ? esc(initials(p.name)) : ico('user', 34)) + '</div>' +
-    '<div class="grow"><h2>' + esc(p.name || 'Seu nome') + '</h2><div class="tags"><span>' + esc(c.ready && c.bmi < 18.5 ? 'Manter o peso' : 'Emagrecer') + '</span><span>Atividade ' + esc(act.toLowerCase()) + '</span></div></div>' +
-    '<button class="edit-btn" data-act="profile-edit" aria-label="Editar dados">' + ico('edit', 18) + '</button></div>' +
-    '<div class="stat-grid">' +
-    stat('user', 'Idade', age, age === 1 ? 'ano' : 'anos') +
-    stat('ruler', 'Altura', cm ? (cm / 100).toFixed(2).replace('.', ',') : null, 'm') +
-    stat('scale', 'Peso', kg ? fmtKg(kg) : null, 'kg') +
-    stat('drop', 'Água por dia', water ? String(water).replace('.', ',') : null, 'litros') +
-    stat('bowl', 'Calorias por dia', c.goal ? fmtInt(c.goal) : null, 'kcal', c.manual ? 'meta sua' : c.ready ? 'para emagrecer' : '') +
-    stat('heart', 'IMC', c.ready ? c.bmi.toFixed(1).replace('.', ',') : null, '') +
+    '<div class="hero-card">' + HERO_DECO +
+    '<button class="edit-btn" data-act="profile-edit" aria-label="Editar dados">' + ico('edit', 18) + '</button>' +
+    '<div class="avatar-ring"><div class="avatar">' + (initials(p.name) ? esc(initials(p.name)) : ico('user', 38)) + '</div></div>' +
+    '<h2>' + esc(p.name || 'Seu nome') + '</h2>' +
+    '<div class="tags"><span>' + ico('heart', 13) + (keep ? 'Manter o peso' : 'Emagrecer com saúde') + '</span><span>' + ico('sparkle', 13) + 'Atividade ' + esc(act.toLowerCase()) + '</span></div>' +
+    '<div class="hero-mini"><div><b>' + streak + '</b><span>' + (streak === 1 ? 'dia seguido' : 'dias seguidos') + '<br>registrando comida</span></div><i></i><div><b>' + doneN + '<small>/' + goals.length + '</small></b><span>metas<br>cumpridas</span></div><i></i><div><b>' + (c.goal ? fmtInt(c.goal) : '–') + '</b><span>kcal<br>por dia</span></div></div>' +
+    '</div>' +
+    '<div class="section-title"><h3>Atributos</h3></div>' +
+    '<div class="tile-grid">' +
+    tile('user', 't-peach', 'Idade', age, age === 1 ? 'ano' : 'anos') +
+    tile('ruler', 't-rose', 'Altura', cm ? (cm / 100).toFixed(2).replace('.', ',') : null, 'm') +
+    tile('scale', 't-sun', 'Peso', kg ? fmtKg(kg) : null, 'kg') +
+    tile('drop', 't-sky', 'Água por dia', water ? String(water).replace('.', ',') : null, 'L', cups ? '≈ ' + cups + ' copos' : '') +
+    tile('bowl', 't-mint', 'Calorias por dia', c.goal ? fmtInt(c.goal) : null, 'kcal', c.manual ? 'meta sua' : c.ready ? 'para emagrecer' : '') +
+    tile('heart', 't-lilac', 'IMC', c.ready ? c.bmi.toFixed(1).replace('.', ',') : null, '') +
     '</div>' +
     (!c.ready ? '<button class="widget w-tip" data-act="profile-edit">' + ico('edit') + '<span class="grow">Complete nascimento, altura e peso para ver sua ficha completa.</span>' + ico('right', 18) + '</button>' : '') +
     (c.note ? '<p class="alert">' + esc(c.note) + '</p>' : '') +
-    '<div class="section-title"><h3>Metas e objetivos</h3><button class="link" data-act="goal-add">+ Nova meta</button></div><div class="card">' +
-    '<div class="objective">' + ico('heart', 20) + '<div><b>Objetivo: ' + esc(c.ready && c.bmi < 18.5 ? 'manter o peso' : 'emagrecer com saúde') + '</b><span>Ritmo ' + esc(pace[1].toLowerCase()) + ', ' + esc(pace[2].toLowerCase()) + '</span></div></div>' +
+    '<div class="section-title"><h3>Metas e objetivos</h3><button class="link" data-act="goal-add">+ Nova meta</button></div>' +
+    '<div class="objective-card"><div class="tile-ico">' + ico('sparkle', 20) + '</div><div><span class="tiny">Objetivo principal</span><b>' + (keep ? 'Manter o peso' : 'Emagrecer com saúde') + '</b><span class="small">Ritmo ' + esc(pace[1].toLowerCase()) + ', ' + esc(pace[2].toLowerCase()) + '</span></div></div>' +
     goalBlock +
-    (goals.length ? goals.map((g) => '<div class="goal' + (g.done ? ' done' : '') + '"><button class="check" data-goal="' + esc(g.id) + '" aria-label="Marcar meta">' + (g.done ? ico('check', 16) : '') + '</button><span class="grow">' + esc(g.text) + '</span><button class="icon-btn sm" data-goal-del="' + esc(g.id) + '" aria-label="Apagar meta">' + ico('trash', 16) + '</button></div>').join('')
-      : '<p class="small muted" style="margin-top:12px">Adicione metas suas, como "Beber ' + (water ? String(water).replace('.', ',') + ' L' : '2 L') + ' de água por dia" ou "Caminhar 3 vezes por semana".</p>') +
+    '<div class="card goals-card">' + (goals.length ? '<div class="row between" style="margin-bottom:6px"><b class="small">Minhas metas</b><span class="tiny muted">' + doneN + ' de ' + goals.length + ' cumpridas</span></div><div class="bar thin" style="margin-bottom:8px"><i style="width:' + Math.round(goals.length ? doneN / goals.length * 100 : 0) + '%"></i></div>' +
+      goals.map((g) => '<div class="goal' + (g.done ? ' done' : '') + '"><button class="check" data-goal="' + esc(g.id) + '" aria-label="Marcar meta">' + (g.done ? ico('check', 16) : '') + '</button><span class="grow">' + esc(g.text) + '</span><button class="icon-btn sm" data-goal-del="' + esc(g.id) + '" aria-label="Apagar meta">' + ico('trash', 16) + '</button></div>').join('')
+      : '<div class="goals-empty"><b>Nenhuma meta ainda</b><span class="small muted">Que tal "Beber ' + (water ? String(water).replace('.', ',') + ' L' : '2 L') + ' de água por dia"?</span><button class="btn sm" data-act="goal-add">' + ico('plus', 16) + 'Adicionar meta</button></div>') +
     '</div>' +
     '<div class="section-title"><h3>Evolução do peso</h3><button class="link" data-act="weight-add">+ Registrar peso</button></div><div class="card" id="w-card">' +
     (ws.length ? weightSection(ws) + '<div style="margin-top:10px">' + ws.slice(-5).reverse().map((w) => '<div class="list-item"><div class="grow"><div class="t">' + fmtKg(w.kg) + ' kg</div><div class="s">' + fmtDate(parseYmd(w.d)) + '</div></div><button class="icon-btn" data-wdel="' + esc(w.id) + '" aria-label="Apagar">' + ico('trash', 18) + '</button></div>').join('') + '</div>'
