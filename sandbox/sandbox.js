@@ -17,12 +17,12 @@
     cancelAll: function () { reminders = {}; },
     notificationsAllowed: function () { return true; },
     askNotifications: function () {},
-    testNotification: function () { banner('Teste do lembrete, miau!', 'Assim seus lembretes de remédio vão aparecer.'); },
+    testNotification: function () { banner('Teste do lembrete', 'Assim seus lembretes de remédio vão aparecer.'); },
     share: function () { banner('Prévia', 'No celular, aqui abre o menu de compartilhar com a cópia dos dados.'); },
-    versionCode: function () { return 4; },
-    versionName: function () { return '1.3 (prévia)'; },
+    versionCode: function () { return 5; },
+    versionName: function () { return '1.4 (prévia)'; },
     // na prévia, finge que existe uma versão nova para mostrar o aviso
-    checkUpdate: function () { setTimeout(function () { window.onUpdateInfo(JSON.stringify({ versionCode: 5, versionName: '1.4 (exemplo)', apk: 'https://raw.githubusercontent.com/gabriellesote/app-saude/main/atualizacao/jabu-saude.apk', notes: 'Exemplo do aviso de versão nova. Na prévia nada é instalado.' })); }, 300); },
+    checkUpdate: function () { setTimeout(function () { window.onUpdateInfo(JSON.stringify({ versionCode: 6, versionName: '1.5 (exemplo)', apk: 'https://raw.githubusercontent.com/gabriellesote/app-saude/main/atualizacao/jabu-saude.apk', notes: 'Exemplo do aviso de versão nova. Na prévia nada é instalado.' })); }, 300); },
     canInstall: function () { return true; },
     openInstallPermission: function () {},
     installUpdate: function () {
@@ -31,6 +31,7 @@
         if (p >= 100) { clearInterval(t); window.onUpdateStatus('abrindo', ''); banner('Prévia', 'No celular, aqui abre a tela do Android com o botão Atualizar.'); }
       }, 250);
     },
+    setBarColor: function () {},
     openUrl: function () { banner('Prévia', 'No celular, aqui abre o navegador para baixar o APK.'); },
     httpGet: function (id) { setTimeout(function () { window.onHttp(id, 'ERRO:prévia'); }, 300); }
   };

@@ -45,7 +45,7 @@ public class Bridge {
 
     @JavascriptInterface
     public void testNotification() {
-        Notifier.show(act.getApplicationContext(), 999999, "Teste do lembrete, miau!", "Assim seus lembretes de remédio vão aparecer.");
+        Notifier.show(act.getApplicationContext(), 999999, "Teste do lembrete", "Assim seus lembretes de remédio vão aparecer.");
     }
 
     /** Texto como literal JSON seguro para passar ao JS. */
@@ -128,6 +128,21 @@ public class Bridge {
                 }
             }
         }).start();
+    }
+
+    /** Pinta a barra de status e a de navegação com a cor de fundo da paleta escolhida. */
+    @JavascriptInterface
+    public void setBarColor(final String hex) {
+        act.runOnUiThread(new Runnable() {
+            public void run() {
+                try {
+                    int c = android.graphics.Color.parseColor(hex);
+                    act.getWindow().setStatusBarColor(c);
+                    act.getWindow().setNavigationBarColor(c);
+                    act.getWindow().getDecorView().setBackgroundColor(c);
+                } catch (Exception e) { }
+            }
+        });
     }
 
     /** Abre um endereço https no navegador do celular (plano B da atualização). */

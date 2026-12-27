@@ -1,6 +1,6 @@
 {
-  "versionCode": 4,
-  "versionName": "1.3",
+  "versionCode": 5,
+  "versionName": "1.4",
   "apk": "https://raw.githubusercontent.com/gabriellesote/app-saude/main/atualizacao/jabu-saude.apk",
-  "notes": "Atualização pelo app mais confiável e aviso de versão nova ao abrir o app."
+  "notes": "Sem mascote, gráfico do peso, gráfico de calorias dos últimos 7 dias, paletas de cores no Perfil e menu em nova ordem."
 }

@@ -65,7 +65,7 @@ function toast(msg) {
 /* ---------- dados ---------- */
 const KEY = 'jabu.v1';
 const blank = () => ({
-  profile: { name: '', sex: 'f', birth: '', height: '', activity: '1.375', pace: '500', manualGoal: '' },
+  profile: { name: '', sex: 'f', birth: '', height: '', activity: '1.375', pace: '500', manualGoal: '', palette: 'pessego' },
   weights: [], meds: [], periodDays: {}, symptoms: {}, food: {}, custom: [], recent: [],
   meta: { lastUpdateCheck: 0 }
 });
@@ -78,48 +78,23 @@ function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Não consegui salvar no celular.'); }
 }
 
-/* ---------- mascote original: Jabu, gatinha preta ---------- */
-function jabu(opts) {
-  const o = Object.assign({ mood: 'feliz', prop: '' }, opts || {});
-  const uidg = 'j' + Math.random().toString(36).slice(2, 7);
-  let eyes, mouth;
-  if (o.mood === 'sono') {
-    eyes = '<path d="M68 104q11 9 22 0M110 104q11 9 22 0" fill="none" stroke="#FFF8F4" stroke-width="5" stroke-linecap="round"/>';
-  } else {
-    const look = o.mood === 'alerta' ? 0 : 2.5;
-    eyes = [77, 123].map((x) =>
-      '<ellipse cx="' + x + '" cy="101" rx="15" ry="16.5" fill="#FFFDFB"/>' +
-      '<circle cx="' + (x + look) + '" cy="' + (103 - look / 2) + '" r="9.5" fill="#1A1617"/>' +
-      '<circle cx="' + (x + look - 3.5) + '" cy="' + (98.5 - look / 2) + '" r="3.4" fill="#fff"/>' +
-      '<circle cx="' + (x + look + 3.5) + '" cy="' + (107 - look / 2) + '" r="1.5" fill="#fff"/>').join('');
-  }
-  mouth = o.mood === 'alerta'
-    ? '<ellipse cx="100" cy="128" rx="3.5" ry="4.5" fill="#F7A3A8"/>'
-    : '<path d="M93 125q3.5 4 7 0q3.5 4 7 0" fill="none" stroke="#FFF8F4" stroke-width="2.4" stroke-linecap="round"/>';
-  const props = {
-    pilula: '<g transform="rotate(-28 146 168)"><rect x="124" y="158" width="46" height="21" rx="10.5" fill="#fff"/><path d="M147 158h12.5a10.5 10.5 0 0 1 0 21H147z" fill="#F9876F"/><rect x="129" y="162" width="12" height="4" rx="2" fill="#FFE9E2"/></g>',
-    tigela: '<path d="M116 164h60a30 21 0 0 1-60 0z" fill="#F9876F"/><ellipse cx="146" cy="164" rx="30" ry="6" fill="#FFD9CC"/><circle cx="136" cy="160" r="5.5" fill="#8CCB9B"/><circle cx="149" cy="157" r="6.5" fill="#FFD27A"/><circle cx="161" cy="161" r="5" fill="#E38C92"/>',
-    coracao: '<path d="M146 186c-16-11-25-19-25-29a11.5 11.5 0 0 1 25-5a11.5 11.5 0 0 1 25 5c0 10-9 18-25 29z" fill="#F9876F"/><ellipse cx="134" cy="156" rx="4" ry="2.6" fill="#FFD0C4" transform="rotate(-30 134 156)"/>',
-    lua: '<path d="M158 150a22 22 0 1 0 12 36a18 18 0 1 1-12-36z" fill="#E38C92"/><circle cx="168" cy="152" r="2.5" fill="#FFD27A"/><circle cx="176" cy="164" r="1.8" fill="#FFD27A"/>'
-  };
-  return '<svg viewBox="0 0 200 200" role="img" aria-label="Jabu, a gatinha">' +
-    '<defs><radialGradient id="' + uidg + '" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#3D3536"/><stop offset=".55" stop-color="#262122"/><stop offset="1" stop-color="#171314"/></radialGradient></defs>' +
-    '<ellipse cx="100" cy="190" rx="58" ry="6" fill="#E9CFC6" opacity=".55"/>' +
-    '<path d="M150 178c26 0 38-18 32-34c-3-8-11-10-13-3" fill="none" stroke="#1F1A1B" stroke-width="12" stroke-linecap="round"/>' +
-    '<path d="M52 92L54 50Q56 43 62 47L92 68z" fill="url(#' + uidg + ')" stroke="#262122" stroke-width="6" stroke-linejoin="round"/>' +
-    '<path d="M148 92L146 50Q144 43 138 47L108 68z" fill="url(#' + uidg + ')" stroke="#262122" stroke-width="6" stroke-linejoin="round"/>' +
-    '<path d="M60 76L60 57L78 69z" fill="#F9876F" opacity=".9"/><path d="M140 76L140 57L122 69z" fill="#F9876F" opacity=".9"/>' +
-    '<path d="M100 62C142 62 164 90 165 124C166 160 148 186 116 187H84C52 186 34 160 35 124C36 90 58 62 100 62z" fill="url(#' + uidg + ')"/>' +
-    eyes +
-    '<ellipse cx="57" cy="124" rx="10" ry="5.5" fill="#F48FA0" opacity=".75"/><ellipse cx="143" cy="124" rx="10" ry="5.5" fill="#F48FA0" opacity=".75"/>' +
-    '<path d="M100 121c-4-2.5-6.5-4.8-6.5-7.2a3.3 3.3 0 0 1 6.5-1.2a3.3 3.3 0 0 1 6.5 1.2c0 2.4-2.5 4.7-6.5 7.2z" fill="#F9876F"/>' +
-    mouth +
-    '<path d="M58 148Q100 162 142 148" fill="none" stroke="#F9876F" stroke-width="9" stroke-linecap="round"/>' +
-    '<circle cx="100" cy="161" r="7" fill="#FFF3EE"/><path d="M100 164c-2.4-1.6-3.8-2.8-3.8-4.2a1.9 1.9 0 0 1 3.8-.7a1.9 1.9 0 0 1 3.8.7c0 1.4-1.4 2.6-3.8 4.2z" fill="#F9876F"/>' +
-    '<ellipse cx="78" cy="184" rx="16" ry="9" fill="#2E2829"/><ellipse cx="122" cy="184" rx="16" ry="9" fill="#2E2829"/>' +
-    '<path d="M74 185v4M82 185v4M118 185v4M126 185v4" stroke="#4A4243" stroke-width="2" stroke-linecap="round"/>' +
-    (props[o.prop] || '') + '</svg>';
+
+/* ---------- paletas de cores (escolhidas no Perfil) ---------- */
+const PALETTES = {
+  pessego: { name: 'Pêssego', primary: '#F9876F', dark: '#E2674E', soft: '#FDE0D8', secondary: '#E38C92', secondarySoft: '#F8DDE0', bg: '#FFF8F4', line: '#F1E4DE', tint: '#FFF1EC', tint2: '#FFF4F0', grad1: '#FFB59F', grad2: '#F27C77', late1: '#F79E8C', cyc1: '#FCE4E7', cyc2: '#F8D2D8', track: '#F6E4DD', knob: '#E7CFC6', glow: '249,135,111', shade: '214,140,120', over: '#D9534F' },
+  lavanda: { name: 'Lavanda', primary: '#8E7CF0', dark: '#6C57D9', soft: '#E7E2FF', secondary: '#EC8FB7', secondarySoft: '#FCE3EE', bg: '#F8F6FF', line: '#E6E1F6', tint: '#EFEBFF', tint2: '#F3F0FF', grad1: '#B9AEFF', grad2: '#8470EC', late1: '#C79BEA', cyc1: '#FCE6F0', cyc2: '#F8D3E3', track: '#ECE7FA', knob: '#D3CCEE', glow: '142,124,240', shade: '140,124,210', over: '#D9534F' },
+  menta: { name: 'Menta', primary: '#3FAE95', dark: '#2A8F78', soft: '#D5F1E9', secondary: '#F0907E', secondarySoft: '#FCE4DF', bg: '#F4FBF8', line: '#DCEEE7', tint: '#E6F5F0', tint2: '#EDF8F4', grad1: '#7FD3BE', grad2: '#36A48B', late1: '#F0A08E', cyc1: '#FDE8E3', cyc2: '#F9D5CD', track: '#E2F1EC', knob: '#C5E2D8', glow: '63,174,149', shade: '90,160,140', over: '#D9534F' }
+};
+let PAL = PALETTES.pessego;
+function applyPalette(key) {
+  PAL = PALETTES[key] || PALETTES.pessego;
+  const r = document.documentElement.style, P = PAL;
+  [['--primary', P.primary], ['--primary-dark', P.dark], ['--primary-soft', P.soft], ['--secondary', P.secondary], ['--secondary-soft', P.secondarySoft],
+    ['--bg', P.bg], ['--line', P.line], ['--tint', P.tint], ['--tint2', P.tint2], ['--grad1', P.grad1], ['--grad2', P.grad2], ['--late1', P.late1],
+    ['--cyc1', P.cyc1], ['--cyc2', P.cyc2], ['--track', P.track], ['--knob', P.knob], ['--glow', P.glow], ['--shade', P.shade]].forEach(([k, v]) => r.setProperty(k, v));
+  if (NATIVE && window.Android.setBarColor) { try { window.Android.setBarColor(P.bg); } catch (e) { } }
 }
+applyPalette(S.profile.palette);
 
 /* ---------- ícones ---------- */
 const I = {
@@ -137,14 +112,17 @@ const I = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   drop: '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>',
   list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
+  heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  refresh: '<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5"/>',
   scale: '<rect x="3" y="4" width="18" height="16" rx="4"/><path d="M8.5 10a5 5 0 0 1 7 0l-2.5 2.5"/>'
 };
+const badge = (n, tone) => '<div class="badge' + (tone ? ' ' + tone : '') + '">' + ico(n, 30) + '</div>';
 const ico = (n, size) => '<svg width="' + (size || 22) + '" height="' + (size || 22) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + I[n] + '</svg>';
 
 /* ---------- navegação ---------- */
 const TABS = [
-  ['inicio', 'Início', 'home'], ['remedios', 'Remédios', 'pill'], ['ciclo', 'Ciclo', 'flower'],
-  ['comida', 'Comida', 'bowl'], ['perfil', 'Perfil', 'user']
+  ['inicio', 'Início', 'home'], ['comida', 'Comida', 'bowl'], ['ciclo', 'Ciclo', 'flower'],
+  ['remedios', 'Remédios', 'pill'], ['perfil', 'Perfil', 'user']
 ];
 let tab = 'inicio';
 const view = { foodDay: today(), calMonth: null };
@@ -246,7 +224,7 @@ function renderMeds() {
   return '<div class="top"><div><h1>Remédios</h1><div class="sub">Doses e próximos lembretes</div></div>' +
     '<button class="btn fab" data-act="med-new" aria-label="Adicionar remédio">' + ico('plus', 26) + '</button></div>' +
     (list.length ? list.map((m) => medCard(m)).join('') :
-      '<div class="card hero peach"><div class="bubble"><b>Nenhum remédio ainda</b><p class="small">Cadastre seus remédios e eu aviso quando a próxima dose estiver chegando, miau!</p><button class="btn sm" style="margin-top:12px" data-act="med-new">Adicionar remédio</button></div>' + jabu({ prop: 'pilula' }) + '</div>') +
+      '<div class="card hero peach"><div class="bubble"><b>Nenhum remédio ainda</b><p class="small">Cadastre seus remédios e o app avisa quando a próxima dose estiver chegando.</p><button class="btn sm" style="margin-top:12px" data-act="med-new">Adicionar remédio</button></div>' + badge('pill') + '</div>') +
     notifHint();
 }
 
@@ -425,7 +403,7 @@ function renderCycle() {
   } else { headline = 'Vamos começar'; sub = 'Toque nos dias em que você menstruou para eu aprender o seu ciclo.'; }
   return '<div class="top"><div><h1>Ciclo</h1><div class="sub">Menstruação e sintomas</div></div></div>' +
     '<div class="card hero rose"><div class="bubble"><b>' + esc(headline) + '</b><p class="small">' + esc(sub) + '</p>' +
-    '<button class="btn sm" style="margin-top:12px;background:var(--secondary)" data-act="period-today">' + (st.inPeriod ? 'Registrar sintomas de hoje' : 'Menstruei hoje') + '</button></div>' + jabu({ prop: 'lua', mood: st.inPeriod ? 'sono' : 'feliz' }) + '</div>' +
+    '<button class="btn sm" style="margin-top:12px;background:var(--secondary)" data-act="period-today">' + (st.inPeriod ? 'Registrar sintomas de hoje' : 'Menstruei hoje') + '</button></div>' + badge('drop', 'rose') + '</div>' +
     '<div class="card"><div class="row between" style="margin-bottom:10px"><button class="icon-btn" data-act="cal-prev" aria-label="Mês anterior">' + ico('left') + '</button><h3>' + MESES[mo].replace(/^./, (c) => c.toUpperCase()) + ' ' + y + '</h3><button class="icon-btn" data-act="cal-next" aria-label="Próximo mês">' + ico('right') + '</button></div>' +
     '<div class="cal">' + cells + '</div>' +
     '<div class="legend"><span><span class="dot" style="background:var(--secondary)"></span>Menstruação</span><span><span class="dot" style="border:2px dashed var(--secondary)"></span>Previsão</span><span><span class="dot" style="background:var(--primary);width:6px;height:6px"></span>Sintomas</span></div></div>' +
@@ -510,7 +488,7 @@ function calc() {
 function profileSummary() {
   const c = calc();
   return '<div class="card hero peach"><div class="bubble"><b>' + (c.goal ? c.goal + ' kcal por dia' : 'Sua meta aparece aqui') + '</b><p class="small">' +
-    (c.ready ? (c.manual ? 'Meta escolhida por você. A calculada seria ' + c.auto + ' kcal.' : 'Estimativa para emagrecer com segurança.') : 'Preencha nascimento, altura e peso para eu calcular.') + '</p></div>' + jabu({ prop: 'coracao' }) + '</div>' +
+    (c.ready ? (c.manual ? 'Meta escolhida por você. A calculada seria ' + c.auto + ' kcal.' : 'Estimativa para emagrecer com segurança.') : 'Preencha nascimento, altura e peso para eu calcular.') + '</p></div>' + badge('heart') + '</div>' +
     (c.ready ? '<div class="stats">' +
       '<div><span>Idade</span><b>' + c.age + '</b></div>' +
       '<div><span>IMC</span><b>' + c.bmi.toFixed(1).replace('.', ',') + '</b></div>' +
@@ -533,13 +511,15 @@ function renderProfile() {
     '<div class="field"><span>Atividade física</span>' + choice('activity', ACTIVITY, p.activity, 'opts') + '</div>' +
     '<div class="field"><span>Ritmo para emagrecer</span>' + choice('pace', PACE, p.pace, 'opts') + '</div>' +
     '<label class="field" style="margin-bottom:0"><span>Meta escolhida por você (opcional, kcal)</span>' + numInput('p-goal', p.manualGoal, 'Vazio usa a meta calculada', false, ' data-p="manualGoal"') + '</label></div>' +
-    '<div class="section-title"><h3>Peso</h3><button class="link" data-act="weight-add">+ Registrar peso</button></div><div class="card">' +
-    (ws.length ? weightChart(ws) + ws.slice(-5).reverse().map((w) => '<div class="list-item"><div class="grow"><div class="t">' + String(w.kg).replace('.', ',') + ' kg</div><div class="s">' + fmtDate(parseYmd(w.d)) + '</div></div><button class="icon-btn" data-wdel="' + esc(w.id) + '" aria-label="Apagar">' + ico('trash', 18) + '</button></div>').join('')
+    '<div class="section-title"><h3>Peso</h3><button class="link" data-act="weight-add">+ Registrar peso</button></div><div class="card" id="w-card">' +
+    (ws.length ? weightSection(ws) + '<div style="margin-top:10px">' + ws.slice(-5).reverse().map((w) => '<div class="list-item"><div class="grow"><div class="t">' + fmtKg(w.kg) + ' kg</div><div class="s">' + fmtDate(parseYmd(w.d)) + '</div></div><button class="icon-btn" data-wdel="' + esc(w.id) + '" aria-label="Apagar">' + ico('trash', 18) + '</button></div>').join('') + '</div>'
       : '<div class="empty">Nenhum peso registrado.<br><button class="btn sm" style="margin-top:10px" data-act="weight-add">Registrar peso</button></div>') + '</div>' +
+    '<div class="section-title"><h3>Cores do app</h3></div><div class="card"><div class="palettes">' +
+    Object.keys(PALETTES).map((k) => { const P = PALETTES[k]; return '<button type="button" class="pal' + (PAL === P ? ' on' : '') + '" data-pal="' + k + '"><span class="sw3"><i style="background:' + P.primary + '"></i><i style="background:' + P.secondary + '"></i><i style="background:' + P.soft + '"></i></span><b>' + esc(P.name) + '</b></button>'; }).join('') + '</div></div>' +
     '<div class="section-title"><h3>Lembretes</h3></div><div class="card">' + notifBlock() + '</div>' +
     '<div class="section-title"><h3>Atualizações</h3></div><div class="card" id="upd-card">' + updateBlock() + '</div>' +
     '<div class="section-title"><h3>Cópia de segurança</h3></div><div class="card"><p class="small muted" style="margin-bottom:12px">Seus registros ficam só neste celular. Guarde uma cópia de vez em quando (no WhatsApp, e-mail ou Drive).</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm soft" data-act="backup">Fazer cópia</button><button class="btn sm ghost" data-act="restore">Restaurar cópia</button></div></div>' +
-    '<p class="note" style="margin:14px 4px">Calorias dos alimentos: TACO, Tabela Brasileira de Composição de Alimentos, 4ª ed. (NEPA/UNICAMP, 2011). Medidas caseiras: IBGE, POF 2008-2009. Jabu é a mascote deste app.</p>';
+    '<p class="note" style="margin:14px 4px">Calorias dos alimentos: TACO, Tabela Brasileira de Composição de Alimentos, 4ª ed. (NEPA/UNICAMP, 2011). Medidas caseiras: IBGE, POF 2008-2009. </p>';
 }
 
 /* salva um campo do perfil sem redesenhar a tela (para não fechar o teclado) */
@@ -556,14 +536,6 @@ function setProfile(k, v) {
   return true;
 }
 
-function weightChart(ws) {
-  if (ws.length < 2) return '';
-  const pts = ws.slice(-12), W = 300, H = 90;
-  const vals = pts.map((w) => w.kg), mn = Math.min.apply(null, vals) - 0.5, mx = Math.max.apply(null, vals) + 0.5;
-  const xy = pts.map((w, i) => [round(10 + i * (W - 20) / (pts.length - 1)), round(H - 12 - (w.kg - mn) / (mx - mn) * (H - 24))]);
-  return '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;margin-bottom:6px"><polyline points="' + xy.map((p) => p.join(',')).join(' ') + '" fill="none" stroke="#F9876F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
-    xy.map((p) => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="4" fill="#fff" stroke="#F9876F" stroke-width="2.5"/>').join('') + '</svg>';
-}
 
 function notifBlock() {
   if (!NATIVE) return '<p class="small muted">Os lembretes funcionam no app instalado no celular.</p>';
@@ -581,7 +553,7 @@ function weightForm() {
     if (!d || d > today()) { toast('Confira a data (DD/MM/AAAA).'); return; }
     S.weights = S.weights.filter((w) => w.d !== d);
     S.weights.push({ id: uid(), d: d, kg: Math.round(kg * 10) / 10 });
-    save(); closeSheet(); render(); toast('Peso salvo.');
+    view.wSel = null; save(); closeSheet(); render(); toast('Peso salvo.');
   };
 }
 
@@ -596,7 +568,7 @@ function restore() {
     let obj; try { obj = JSON.parse($('#r-txt').value); } catch (err) { toast('Esse texto não parece uma cópia do app.'); return; }
     if (!obj || obj.app !== 'jabu-saude' || !obj.dados) { toast('Esse texto não parece uma cópia do app.'); return; }
     if (!e.target.dataset.sure) { e.target.dataset.sure = '1'; e.target.textContent = 'Toque de novo para substituir'; return; }
-    S = Object.assign(blank(), obj.dados); save(); syncReminders(); closeSheet(); render(); toast('Cópia restaurada.');
+    S = Object.assign(blank(), obj.dados); S.profile = Object.assign(blank().profile, S.profile); S.meta = Object.assign(blank().meta, S.meta, { onboarded: true }); save(); applyPalette(S.profile.palette); syncReminders(); closeSheet(); render(); toast('Cópia restaurada.');
   };
 }
 
@@ -615,8 +587,8 @@ function totals(d) {
 function ring(value, goal, size) {
   const r = (size - 14) / 2, C = 2 * Math.PI * r, pct = goal ? Math.min(value / goal, 1) : 0, over = goal && value > goal;
   return '<div class="ring" style="width:' + size + 'px;height:' + size + 'px"><svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '">' +
-    '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="#F6E6DF" stroke-width="12"/>' +
-    '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="' + (over ? '#E2674E' : '#F9876F') + '" stroke-width="12" stroke-linecap="round" opacity="' + (pct > 0 ? 1 : 0) + '" stroke-dasharray="' + (C * pct).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/></svg>' +
+    '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="' + PAL.track + '" stroke-width="12"/>' +
+    '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="' + (over ? PAL.over : PAL.primary) + '" stroke-width="12" stroke-linecap="round" opacity="' + (pct > 0 ? 1 : 0) + '" stroke-dasharray="' + (C * pct).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/></svg>' +
     '<div class="center"><div><div class="big" style="font-size:' + Math.round(size * (String(round(value)).length <= 3 ? 0.25 : String(round(value)).length === 4 ? 0.21 : 0.17)) + 'px">' + round(value) + '</div><div class="tiny muted">' + (goal && size > 110 ? 'de ' + goal + ' kcal' : 'kcal') + '</div></div></div></div>';
 }
 function dayLabel(d) {
@@ -636,8 +608,9 @@ function renderFood() {
   return '<div class="top"><div><h1>Comida</h1><div class="sub">Diário de alimentos</div></div></div>' +
     '<div class="row between" style="margin-bottom:12px"><button class="icon-btn" data-act="day-prev" aria-label="Dia anterior">' + ico('left') + '</button><h3>' + dayLabel(d) + '</h3><button class="icon-btn" data-act="day-next" aria-label="Próximo dia"' + (d >= today() ? ' disabled style="opacity:.35"' : '') + '>' + ico('right') + '</button></div>' +
     '<div class="card"><div class="row" style="gap:16px">' + ring(t.kcal, goal, 128) + '<div class="grow"><p class="small">' + statusLine(t, goal) + '</p>' +
-    (goal ? '<div class="bar" style="margin-top:10px"><i style="width:' + Math.min(100, t.kcal / goal * 100).toFixed(0) + '%;' + (t.kcal > goal ? 'background:#E2674E' : '') + '"></i></div>' : '') + '</div></div>' +
+    (goal ? '<div class="bar" style="margin-top:10px"><i style="width:' + Math.min(100, t.kcal / goal * 100).toFixed(0) + '%;' + (t.kcal > goal ? 'background:' + PAL.over : '') + '"></i></div>' : '') + '</div></div>' +
     '<div class="macros"><div><span class="tiny muted">Proteína</span><b>' + round(t.p) + ' g</b></div><div><span class="tiny muted">Carboidrato</span><b>' + round(t.c) + ' g</b></div><div><span class="tiny muted">Gordura</span><b>' + round(t.g) + ' g</b></div></div></div>' +
+    calChart() +
     MEALS.map(([k, l]) => {
       const items = dayItems(d).filter((x) => x.meal === k), sum = items.reduce((a, x) => a + x.kcal, 0);
       return '<div class="card"><div class="meal-head"><h3>' + l + '</h3><span class="small muted">' + round(sum) + ' kcal</span></div>' +
@@ -784,13 +757,13 @@ function renderHome() {
   const name = S.profile.name.trim();
   const med = medsSorted().find((m) => nextDose(m));
   const st = cycleStats(), c = calc(), t = totals(today());
-  let title = 'Oi!', msg = 'Que bom te ver por aqui. Vamos cuidar de você hoje?', mood = 'feliz', prop = 'coracao';
+  let notice = '', tone = '';
   if (med) {
     const n = nextDose(med), w = whenText(n);
-    if (w.cls === 'late') { title = 'Atenção'; msg = 'A dose de ' + med.name + (w.text.indexOf('era') === 0 ? ' ' : ' está ') + w.text + '. Já tomou? Miau!'; mood = 'alerta'; prop = 'pilula'; }
-    else if (w.label === 'Hoje' || w.label === 'Amanhã') { msg = med.name + ': a próxima dose é ' + w.text + '.'; prop = 'pilula'; }
+    if (w.cls === 'late') { notice = 'A dose de ' + med.name + (w.text.indexOf('era') === 0 ? ' ' : ' está ') + w.text + '. Já tomou?'; tone = 'late'; }
+    else if (w.label === 'Hoje' || w.label === 'Amanhã') notice = med.name + ': a próxima dose é ' + w.text + '.';
   }
-  if (!S.meds.length && !c.ready) msg = 'Comece pelo seu perfil e pelos seus remédios. Eu cuido dos lembretes, miau!';
+  if (!S.meds.length && !c.ready) notice = 'Comece pelo seu perfil e pelos seus remédios. O app cuida dos lembretes.';
   // ciclo
   let cycBig = '–', cycSub = 'Toque para registrar', cycPct = 0;
   if (st.inPeriod) { const s = st.starts[st.starts.length - 1]; cycBig = 'Dia ' + (daysBetween(s, today()) + 1); cycSub = 'da menstruação'; cycPct = 0.05; }
@@ -802,7 +775,7 @@ function renderHome() {
   const left = c.goal ? round(c.goal - t.kcal) : null;
   return '<div class="top"><div><span class="pill-title">Jabu Saúde</span><h1>' + greeting() + (name ? ', ' + esc(name) : '') + '</h1><div class="sub">' + DIAS[new Date().getDay()].replace(/^./, (x) => x.toUpperCase()) + ', ' + new Date().getDate() + ' de ' + MESES[new Date().getMonth()] + '</div></div></div>' +
     '<div id="home-update"></div>' +
-    '<div class="card hero peach"><div class="bubble"><b>' + esc(title) + '</b><p class="small">' + esc(msg) + '</p></div>' + jabu({ mood: mood, prop: prop }) + '</div>' +
+    (notice ? '<div class="notice ' + tone + '">' + ico(tone ? 'bell' : 'pill', 20) + '<span>' + esc(notice) + '</span></div>' : '') +
     medWidget(med) +
     '<div class="w-grid">' +
     '<button class="widget w-cal" data-tab="comida"><div class="w-head"><span>' + ico('bowl', 18) + 'Calorias</span></div>' + ring(t.kcal, c.goal, 104) +
@@ -813,6 +786,85 @@ function renderHome() {
     '<div class="w-foot">' + (st.next && !st.inPeriod ? 'Previsão: ' + fmtShort(parseYmd(st.next)) : st.inPeriod ? 'Cuide-se hoje' : 'Abrir calendário') + '</div></button>' +
     '</div>' +
     (!c.ready ? '<button class="widget w-tip" data-tab="perfil">' + ico('scale') + '<span class="grow">Complete seu perfil para eu calcular sua meta de calorias.</span>' + ico('right', 18) + '</button>' : '');
+}
+
+/* ---------- gráficos ---------- */
+const fmtKg = (n) => (Math.round(n * 10) / 10).toFixed(1).replace('.', ',');
+const fmtInt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+function weightSection(all) {
+  const range = view.wRange || '90';
+  const cut = range === 'all' ? '' : addDays(today(), -parseInt(range, 10));
+  const ws = all.filter((w) => w.d >= cut);
+  const chips = choice('wrange', [['30', '1 mês'], ['90', '3 meses'], ['all', 'Tudo']], range, 'seg');
+  if (ws.length < 2) {
+    return chips + '<p class="empty" style="padding:18px 0 6px">' + (all.length < 2 ? 'Registre o peso pelo menos duas vezes para ver o gráfico.' : 'Só há um registro nesse período. Escolha um período maior.') + '</p>';
+  }
+  const first = ws[0], last = ws[ws.length - 1], delta = Math.round((last.kg - first.kg) * 10) / 10;
+  const word = delta < 0 ? 'perdidos' : delta > 0 ? 'ganhos' : 'sem mudança';
+  const sum = '<div class="w-sum"><div><b>' + (delta > 0 ? '+' : delta < 0 ? '−' : '') + fmtKg(Math.abs(delta)) + ' kg</b><span>' + word + ' desde ' + fmtShort(parseYmd(first.d)) + '</span></div>' +
+    '<div class="r"><b>' + fmtKg(last.kg) + ' kg</b><span>peso atual</span></div></div>';
+  // desenho
+  const W = 340, H = 190, L = 40, R = 16, T = 26, B = 28;
+  let mn = Math.min.apply(null, ws.map((w) => w.kg)), mx = Math.max.apply(null, ws.map((w) => w.kg));
+  if (mx - mn < 2) { const mid = (mx + mn) / 2; mn = mid - 1; mx = mid + 1; }
+  mn = Math.floor(mn * 2) / 2 - 0.5; mx = Math.ceil(mx * 2) / 2 + 0.5;
+  const t0 = parseYmd(first.d).getTime(), t1 = parseYmd(last.d).getTime();
+  const X = (w) => L + (t1 === t0 ? 0.5 : (parseYmd(w.d).getTime() - t0) / (t1 - t0)) * (W - L - R);
+  const Y = (kg) => T + (1 - (kg - mn) / (mx - mn)) * (H - T - B);
+  const ticks = [mn, (mn + mx) / 2, mx];
+  const pts = ws.map((w) => [X(w), Y(w.kg)]);
+  const sel = Math.min(view.wSel == null ? ws.length - 1 : view.wSel, ws.length - 1);
+  const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  const area = line + ' L' + pts[pts.length - 1][0].toFixed(1) + ' ' + (H - B) + ' L' + pts[0][0].toFixed(1) + ' ' + (H - B) + ' Z';
+  const sp = pts[sel], sw = ws[sel];
+  const tipX = Math.max(L + 30, Math.min(W - R - 30, sp[0]));
+  const svg = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Gráfico do peso">' +
+    '<defs><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + PAL.primary + '" stop-opacity=".28"/><stop offset="1" stop-color="' + PAL.primary + '" stop-opacity="0"/></linearGradient></defs>' +
+    ticks.map((t) => '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(t).toFixed(1) + '" y2="' + Y(t).toFixed(1) + '" stroke="' + PAL.line + '" stroke-width="1"/><text x="' + (L - 6) + '" y="' + (Y(t) + 4).toFixed(1) + '" text-anchor="end" class="ax">' + fmtKg(t) + '</text>').join('') +
+    '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(first.kg).toFixed(1) + '" y2="' + Y(first.kg).toFixed(1) + '" stroke="#B9A6A0" stroke-width="1.2" stroke-dasharray="4 4"/>' +
+    '<path d="' + area + '" fill="url(#wg)"/><path d="' + line + '" fill="none" stroke="' + PAL.primary + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>' +
+    pts.map((p, i) => '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (i === sel ? 6 : 4) + '" fill="' + (i === sel ? '' + PAL.primary + '' : '#fff') + '" stroke="' + (i === sel ? '#fff' : '' + PAL.primary + '') + '" stroke-width="2.5"/>').join('') +
+    '<rect x="' + (tipX - 30).toFixed(1) + '" y="' + Math.max(2, sp[1] - 30).toFixed(1) + '" width="60" height="20" rx="10" fill="#1E1E1E"/><text x="' + tipX.toFixed(1) + '" y="' + (Math.max(2, sp[1] - 30) + 14).toFixed(1) + '" text-anchor="middle" class="tip">' + fmtKg(sw.kg) + ' kg</text>' +
+    '<text x="' + L + '" y="' + (H - 8) + '" class="ax">' + fmtShort(parseYmd(first.d)) + '</text><text x="' + (W - R) + '" y="' + (H - 8) + '" text-anchor="end" class="ax">' + fmtShort(parseYmd(last.d)) + '</text>' +
+    pts.map((p, i) => '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="16" fill="transparent" data-wpt="' + i + '"/>').join('') +
+    '</svg>';
+  return chips + sum + svg + '<p class="tiny muted" style="margin:2px 2px 0">A linha tracejada é o peso no começo do período. Toque num ponto para ver o valor.</p>';
+}
+
+function calChart() {
+  const end = view.foodDay, goal = calc().goal;
+  const days = []; for (let i = 6; i >= 0; i--) days.push(addDays(end, -i));
+  const vals = days.map((d) => totals(d).kcal);
+  const W = 340, H = 200, L = 10, R = 10, T = 30, B = 34;
+  const top = Math.max(goal || 0, Math.max.apply(null, vals), 500) * 1.12;
+  const Y = (v) => T + (1 - v / top) * (H - T - B);
+  const slot = (W - L - R) / 7, bw = Math.min(30, slot * 0.58);
+  let bars = '', labels = '', hits = '';
+  days.forEach((d, i) => {
+    const v = vals[i], cx = L + slot * i + slot / 2, x = cx - bw / 2, y = Y(v), h = H - B - y;
+    const over = goal && v > goal, sel = d === end;
+    const fill = over ? PAL.over : PAL.primary;
+    if (v > 0) {
+      const r = Math.min(4, h);
+      bars += '<path d="M' + x.toFixed(1) + ' ' + (H - B) + 'V' + (y + r).toFixed(1) + 'Q' + x.toFixed(1) + ' ' + y.toFixed(1) + ' ' + (x + r).toFixed(1) + ' ' + y.toFixed(1) + 'H' + (x + bw - r).toFixed(1) + 'Q' + (x + bw).toFixed(1) + ' ' + y.toFixed(1) + ' ' + (x + bw).toFixed(1) + ' ' + (y + r).toFixed(1) + 'V' + (H - B) + 'Z" fill="' + fill + '" opacity="' + (sel ? 1 : 0.5) + '"/>';
+    } else {
+      bars += '<rect x="' + x.toFixed(1) + '" y="' + (H - B - 2) + '" width="' + bw.toFixed(1) + '" height="2" rx="1" fill="' + PAL.knob + '"/>';
+    }
+    if (sel) bars += '<text x="' + cx.toFixed(1) + '" y="' + (Math.min(y, H - B - 2) - 8).toFixed(1) + '" text-anchor="middle" class="val">' + fmtInt(v) + '</text>';
+    const dt = parseYmd(d);
+    labels += '<text x="' + cx.toFixed(1) + '" y="' + (H - 18) + '" text-anchor="middle" class="ax' + (sel ? ' on' : '') + '">' + 'DSTQQSS'[dt.getDay()] + '</text>' +
+      '<text x="' + cx.toFixed(1) + '" y="' + (H - 5) + '" text-anchor="middle" class="ax small' + (sel ? ' on' : '') + '">' + dt.getDate() + '</text>';
+    hits += '<rect x="' + (L + slot * i).toFixed(1) + '" y="0" width="' + slot.toFixed(1) + '" height="' + H + '" fill="transparent" data-cday="' + d + '"/>';
+  });
+  const goalLine = goal ? '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(goal).toFixed(1) + '" y2="' + Y(goal).toFixed(1) + '" stroke="#1E1E1E" stroke-opacity=".55" stroke-width="1.2" stroke-dasharray="5 4"/>' +
+    '<rect x="' + L + '" y="' + (Y(goal) - 9).toFixed(1) + '" width="74" height="18" rx="9" fill="' + PAL.bg + '" stroke="' + PAL.line + '"/><text x="' + (L + 37) + '" y="' + (Y(goal) + 4).toFixed(1) + '" text-anchor="middle" class="ax goal">meta ' + fmtInt(goal) + '</text>' : '';
+  const logged = vals.filter((v) => v > 0);
+  const avg = logged.length ? logged.reduce((a, b) => a + b, 0) / logged.length : 0;
+  const overDays = goal ? vals.filter((v) => v > goal).length : 0;
+  return '<div class="card"><div class="meal-head"><h3>Últimos 7 dias</h3><span class="small muted">' + (logged.length ? 'média ' + fmtInt(avg) + ' kcal' : 'sem registros') + '</span></div>' +
+    '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Calorias por dia">' + '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + (H - B) + '" y2="' + (H - B) + '" stroke="' + PAL.knob + '"/>' + bars + goalLine + labels + hits + '</svg>' +
+    (goal ? '<div class="legend" style="margin-top:6px"><span><span class="dot" style="background:' + PAL.primary + '"></span>Dentro da meta</span><span><span class="dot" style="background:' + PAL.over + '"></span>Acima da meta' + (overDays ? ' (' + overDays + (overDays === 1 ? ' dia' : ' dias') + ')' : '') + '</span></div>' : '') +
+    '<p class="tiny muted" style="margin:6px 2px 0">Toque numa barra para ver aquele dia.</p></div>';
 }
 
 /* ======================================================
@@ -842,7 +894,7 @@ window.onUpdateInfo = function (text) {
   if (info.versionCode > myVersion() && apkAllowed(info.apk)) {
     upd.state = 'available'; upd.info = info;
     if (upd.manual || !upd.popupShown) showUpdatePopup();
-  } else { upd.state = 'latest'; if (upd.manual) toast('Você já está na versão mais nova, miau!'); }
+  } else { upd.state = 'latest'; if (upd.manual) toast('Você já está na versão mais nova.'); }
   refreshUpdateUi();
 };
 window.onUpdateStatus = function (status, detail) {
@@ -869,7 +921,7 @@ function showUpdatePopup() {
 }
 function updateSheetHtml() {
   const i = upd.info || {};
-  const head = '<div class="upd-hero">' + jabu({ prop: 'coracao', mood: upd.state === 'failed' ? 'alerta' : 'feliz' }) + '</div>';
+  const head = '<div class="upd-hero">' + badge(upd.state === 'failed' ? 'bell' : 'refresh', 'big') + '</div>';
   switch (upd.state) {
     case 'needperm':
       return head + '<h2>Falta uma permissão</h2><p class="small muted" style="margin-bottom:16px">Na tela que abriu, ative <b>Permitir desta fonte</b> para o Jabu Saúde e volte para cá. A atualização continua sozinha.</p>' +
@@ -883,7 +935,7 @@ function updateSheetHtml() {
       return head + '<h2>A atualização não deu certo</h2><p class="small muted" style="margin-bottom:6px">Motivo: ' + esc(upd.msg) + '</p><p class="small muted" style="margin-bottom:16px">Você pode tentar de novo ou baixar pelo navegador e instalar por cima. Seus registros continuam guardados.</p>' +
         '<button class="btn block" data-act="upd-go">Tentar de novo</button><button class="btn block ghost" style="margin-top:10px" data-act="upd-browser">Baixar pelo navegador</button>';
     default:
-      return head + '<h2>Tem versão nova, miau!</h2><p class="small muted" style="margin:-4px 0 10px">Versão ' + esc(i.versionName) + '</p>' +
+      return head + '<h2>Tem versão nova do app</h2><p class="small muted" style="margin:-4px 0 10px">Versão ' + esc(i.versionName) + '</p>' +
         (i.notes ? '<p class="small" style="margin-bottom:16px">' + esc(i.notes) + '</p>' : '') +
         '<button class="btn block" data-act="upd-go">Atualizar</button><button class="btn block ghost" style="margin-top:10px" data-act="upd-close">Agora não</button>';
   }
@@ -934,11 +986,11 @@ function renderOnb() {
   let body = '';
   switch (step) {
     case 'welcome':
-      body = '<div class="onb-hero">' + jabu({ prop: 'coracao' }) + '</div><h1>Oi! Eu sou a Jabu, miau!</h1>' +
-        '<p class="onb-p">Vou te ajudar a lembrar dos remédios, acompanhar seu ciclo e cuidar da alimentação. Vamos configurar tudo em um minutinho?</p>' + next('Começar');
+      body = '<div class="onb-hero">' + badge('heart', 'big') + '</div><h1>Boas-vindas ao Jabu Saúde</h1>' +
+        '<p class="onb-p">O app ajuda você a lembrar dos remédios, acompanhar seu ciclo e cuidar da alimentação. Vamos configurar tudo em um minutinho?</p>' + next('Começar');
       break;
     case 'name':
-      body = '<h1>Como posso te chamar?</h1><p class="onb-p">É assim que eu vou te cumprimentar.</p>' +
+      body = '<h1>Como podemos te chamar?</h1><p class="onb-p">É assim que o app vai te cumprimentar.</p>' +
         '<input class="input big-input" id="o-name" value="' + esc(p.name) + '" placeholder="Seu nome" autocomplete="off">' + next();
       break;
     case 'birth':
@@ -963,16 +1015,16 @@ function renderOnb() {
     case 'result': {
       const c = calc();
       body = c.ready
-        ? '<div class="onb-hero small">' + jabu({ prop: 'tigela' }) + '</div><p class="onb-p" style="margin:0">Sua meta diária</p><div class="onb-goal">' + c.goal + ' <small>kcal</small></div>' +
+        ? '<div class="onb-hero small">' + badge('bowl', 'big') + '</div><p class="onb-p" style="margin:0">Sua meta diária</p><div class="onb-goal">' + c.goal + ' <small>kcal</small></div>' +
           '<div class="stats" style="margin-top:14px"><div><span>Em repouso</span><b>' + c.bmr + '<small> kcal</small></b></div><div><span>Gasto no dia</span><b>' + c.tdee + '<small> kcal</small></b></div></div>' +
           (c.note ? '<p class="alert">' + esc(c.note) + '</p>' : '') +
           '<p class="note" style="margin:0 0 18px">É uma estimativa pela fórmula de Mifflin-St Jeor e não substitui orientação médica ou de nutricionista. Você pode mudar tudo depois no Perfil.</p>' + next()
-        : '<div class="onb-hero small">' + jabu({ mood: 'sono' }) + '</div><h1>Sem pressa</h1><p class="onb-p">Faltaram alguns dados para calcular a meta. Você pode completar quando quiser, na aba Perfil.</p>' + next();
+        : '<div class="onb-hero small">' + badge('scale', 'big') + '</div><h1>Sem pressa</h1><p class="onb-p">Faltaram alguns dados para calcular a meta. Você pode completar quando quiser, na aba Perfil.</p>' + next();
       break;
     }
     case 'done':
-      body = '<div class="onb-hero">' + jabu({ prop: 'pilula' }) + '</div><h1>Tudo pronto' + (p.name ? ', ' + esc(p.name) : '') + '!</h1>' +
-        '<p class="onb-p">Quer cadastrar um remédio agora? Eu aviso quando a próxima dose estiver chegando.</p>' +
+      body = '<div class="onb-hero">' + badge('check', 'big') + '</div><h1>Tudo pronto' + (p.name ? ', ' + esc(p.name) : '') + '!</h1>' +
+        '<p class="onb-p">Quer cadastrar um remédio agora? O app avisa quando a próxima dose estiver chegando.</p>' +
         '<button class="btn block" data-onb="med">Cadastrar um remédio</button><button class="btn block ghost" style="margin-top:10px" data-onb="finish">Ir para o início</button>';
       break;
   }
@@ -1032,7 +1084,11 @@ document.addEventListener('click', (e) => {
   const fdel = e.target.closest('[data-fdel]');
   if (fdel) { const d = view.foodDay; S.food[d] = dayItems(d).filter((x) => x.id !== fdel.dataset.fdel); save(); render(); return; }
   const wdel = e.target.closest('[data-wdel]');
-  if (wdel) { S.weights = S.weights.filter((w) => w.id !== wdel.dataset.wdel); save(); render(); return; }
+  if (wdel) { S.weights = S.weights.filter((w) => w.id !== wdel.dataset.wdel); view.wSel = null; save(); render(); return; }
+  const pl = e.target.closest('[data-pal]'); if (pl) { S.profile.palette = pl.dataset.pal; save(); applyPalette(pl.dataset.pal); render(); toast('Cores de ' + PAL.name + ' aplicadas.'); return; }
+  const wp = e.target.closest('[data-wpt]'); if (wp) { view.wSel = +wp.dataset.wpt; const c = $('#w-card'); if (c) render(); return; }
+  const cd = e.target.closest('[data-cday]'); if (cd) { if (cd.dataset.cday <= today()) { view.foodDay = cd.dataset.cday; render(); } return; }
+  if (e.target.closest('#w-card')) { const ch = pickChoice(e); if (ch && ch.group === 'wrange') { view.wRange = ch.val; view.wSel = null; render(); return; } }
   if (e.target.closest('#prof-form')) { const ch = pickChoice(e); if (ch) { setProfile(ch.group, ch.val); return; } }
   const a = e.target.closest('[data-act]'); if (!a) return;
   const med = () => S.meds.find((m) => m.id === a.dataset.id);

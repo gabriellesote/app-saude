@@ -11,7 +11,7 @@ rm -f "$OUT"/fonts/LICENSE-*.txt
 python3 - "$OUT/index.html" <<'PY'
 import sys
 p = sys.argv[1]; s = open(p, encoding='utf-8').read()
-s = s.replace('<title>Jabu Saúde</title>', '<title>Jabu Saúde</title>\n<meta name="claude:search" content="Prévia interativa do app Android Jabu Saúde, com o mesmo código do APK. Registra remédios e a próxima dose, menstruação e sintomas, peso e meta de calorias, e um diário de alimentos com a tabela TACO. Visual pastel pêssego com uma gatinha preta como mascote.">')
+s = s.replace('<title>Jabu Saúde</title>', '<title>Jabu Saúde</title>\n<meta name="claude:search" content="Prévia interativa do app Android Jabu Saúde, com o mesmo código do APK. Registra remédios e a próxima dose, menstruação e sintomas, peso e meta de calorias, e um diário de alimentos com a tabela TACO. Visual pastel com três paletas de cores para escolher e gráficos de peso e de calorias.">')
 s = s.replace('<link rel="stylesheet" href="styles.css">', '<link rel="stylesheet" href="styles.css">\n<link rel="stylesheet" href="sandbox.css">')
 s = s.replace('<script src="config.js"></script>', '<script src="sandbox.js"></script>\n<script src="config.js"></script>')
 open(p, 'w', encoding='utf-8').write(s)
