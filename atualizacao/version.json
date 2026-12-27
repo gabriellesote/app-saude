@@ -1,6 +1,6 @@
 {
-  "versionCode": 2,
-  "versionName": "1.1",
+  "versionCode": 3,
+  "versionName": "1.2",
   "apk": "https://raw.githubusercontent.com/gabriellesote/app-saude/main/atualizacao/jabu-saude.apk",
-  "notes": "Ajustes de texto na tela inicial e no anel de calorias."
+  "notes": "Nova Jabu, tela inicial com cards novos, campos mais bonitos, data digitada só com números e passo a passo na primeira vez."
 }

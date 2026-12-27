@@ -20,16 +20,29 @@ await page.addInitScript(() => {
   };
 });
 await page.goto(url);
-await page.waitForTimeout(2000);
-await page.screenshot({ path: '/tmp/shots/1-inicio-vazio.png' });
-
-// remédio: injeção a cada 3 meses, última dose em 10/10/2026 14:30
-await page.click('[data-tab="remedios"]');
-await page.click('[data-act="med-new"]');
-await page.fill('#m-name', 'Anticoncepcional injetável');
+await page.waitForTimeout(1500);
+// passo a passo da primeira vez
+await page.screenshot({ path: '/tmp/shots/o1-boasvindas.png' });
+await page.click('[data-onb="next"]');
+await page.fill('#o-name', 'Gabi'); await page.click('[data-onb="next"]');
+await page.type('#o-birth', '20051998');
+await page.screenshot({ path: '/tmp/shots/o2-nascimento.png' });
+await page.click('[data-onb="next"]');
+await page.fill('#o-h', '163'); await page.fill('#o-w', '71,2'); await page.click('[data-onb="next"]');
+await page.click('[data-onb="next"]');
+await page.click('[data-group="activity"] [data-val="1.375"]');
+await page.screenshot({ path: '/tmp/shots/o3-atividade.png' });
+await page.click('[data-onb="next"]');
+await page.click('[data-onb="next"]');
+await page.screenshot({ path: '/tmp/shots/o4-resultado.png' });
+await page.click('[data-onb="next"]');
+await page.screenshot({ path: '/tmp/shots/o5-pronto.png' });
+await page.click('[data-onb="med"]');
+// remédio a partir do passo a passo
+await page.fill('#m-name', 'Injeção trimestral');
 await page.fill('#m-dose', '1 injeção');
 await page.click('[data-preset="3,meses"]');
-await page.fill('#m-last', '2026-10-10T14:30');
+await page.type('#m-lastd', '10102026'); await page.type('#m-lastt', '1430');
 await page.screenshot({ path: '/tmp/shots/2-remedio-form.png' });
 await page.click('#m-save');
 await page.click('[data-act="med-new"]');
@@ -39,16 +52,17 @@ await page.click('#m-save');
 await page.waitForTimeout(300);
 await page.screenshot({ path: '/tmp/shots/3-remedios.png', fullPage: true });
 console.log('lembretes', JSON.stringify(await page.evaluate(() => window.__sched)));
+await page.click('[data-act="dose"]');
+await page.click('[data-when="outro"]');
+await page.screenshot({ path: '/tmp/shots/3b-dose.png' });
+await page.click('#sheet-bg');
 
 // perfil
 await page.click('[data-tab="perfil"]');
-await page.fill('[data-p="name"]', 'Gabi'); await page.dispatchEvent('[data-p="name"]', 'change');
-await page.fill('[data-p="birth"]', '1998-05-20'); await page.dispatchEvent('[data-p="birth"]', 'change');
-await page.fill('[data-p="height"]', '163'); await page.dispatchEvent('[data-p="height"]', 'change');
 await page.click('[data-act="weight-add"]');
-await page.fill('#w-kg', '72.4'); await page.fill('#w-d', '2026-12-01'); await page.click('#w-save');
-await page.click('[data-act="weight-add"]');
-await page.fill('#w-kg', '71.2'); await page.click('#w-save');
+await page.fill('#w-kg', '72,4'); await page.fill('#w-d', '01/12/2026'); await page.click('#w-save');
+await page.fill('#p-height', '164'); await page.dispatchEvent('#p-height', 'change');
+await page.click('[data-group="pace"] [data-val="250"]');
 await page.waitForTimeout(300);
 await page.screenshot({ path: '/tmp/shots/4-perfil.png', fullPage: true });
 
@@ -59,7 +73,7 @@ await page.fill('#f-q', 'ovo cozido');
 await page.waitForTimeout(200);
 await page.screenshot({ path: '/tmp/shots/5-busca.png' });
 await page.click('.food-res');
-await page.fill('#p-g', '200'); await page.dispatchEvent('#p-g', 'input');
+await page.fill('#p-g', '200'); await page.dispatchEvent('#p-g', 'input'); await page.click('[data-group="meal"] [data-val="cafe"]');
 await page.screenshot({ path: '/tmp/shots/6-porcao.png' });
 await page.click('#p-add');
 await page.click('[data-act="food-add"][data-meal="almoco"]');

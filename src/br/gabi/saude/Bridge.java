@@ -45,7 +45,7 @@ public class Bridge {
 
     @JavascriptInterface
     public void testNotification() {
-        Notifier.show(act.getApplicationContext(), 999999, "Miau! Teste do lembrete", "Assim seus lembretes de remédio vão aparecer.");
+        Notifier.show(act.getApplicationContext(), 999999, "Teste do lembrete, miau!", "Assim seus lembretes de remédio vão aparecer.");
     }
 
     /** Texto como literal JSON seguro para passar ao JS. */

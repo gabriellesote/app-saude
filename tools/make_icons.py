@@ -44,21 +44,26 @@ def save(img, path, px):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     img.resize((px, px), Image.LANCZOS).save(path)
 
+# Os ícones do app agora saem de tools/render_icons.mjs; aqui só se gera o ícone da notificação.
+if '--launcher' in sys.argv:
+  pass
 # ícone clássico: círculo pêssego claro com a gatinha
-legacy = Image.new('RGBA', (S, S), (0,0,0,0)); d = ImageDraw.Draw(legacy)
-d.ellipse([16, 16, S-16, S-16], fill=BG)
-cat(d, S/2, S*0.58, S*0.30)
-# coleira com plaquinha em forma de cápsula
-d.rounded_rectangle([S*0.36, S*0.80, S*0.64, S*0.86], radius=S*0.03, fill=PEACH)
-for dens, px in {'mdpi':48,'hdpi':72,'xhdpi':96,'xxhdpi':144,'xxxhdpi':192}.items():
-    save(legacy, f'{ROOT}/res/mipmap-{dens}/ic_launcher.png', px)
+if '--launcher' in sys.argv:
+    legacy = Image.new('RGBA', (S, S), (0,0,0,0)); d = ImageDraw.Draw(legacy)
+    d.ellipse([16, 16, S-16, S-16], fill=BG)
+    cat(d, S/2, S*0.58, S*0.30)
+    # coleira com plaquinha em forma de cápsula
+    d.rounded_rectangle([S*0.36, S*0.80, S*0.64, S*0.86], radius=S*0.03, fill=PEACH)
+    for dens, px in {'mdpi':48,'hdpi':72,'xhdpi':96,'xxhdpi':144,'xxxhdpi':192}.items():
+        save(legacy, f'{ROOT}/res/mipmap-{dens}/ic_launcher.png', px)
 
-# ícone adaptativo (Android 8+): frente transparente, a forma vem do celular
-fg = Image.new('RGBA', (S, S), (0,0,0,0)); d = ImageDraw.Draw(fg)
-cat(d, S/2, S*0.56, S*0.205)
-d.rounded_rectangle([S*0.405, S*0.715, S*0.595, S*0.755], radius=S*0.02, fill=PEACH)
-for dens, px in {'mdpi':108,'hdpi':162,'xhdpi':216,'xxhdpi':324,'xxxhdpi':432}.items():
-    save(fg, f'{ROOT}/res/mipmap-{dens}/ic_launcher_fg.png', px)
+    # ícone adaptativo (Android 8+): frente transparente, a forma vem do celular
+    fg = Image.new('RGBA', (S, S), (0,0,0,0)); d = ImageDraw.Draw(fg)
+    cat(d, S/2, S*0.56, S*0.205)
+    d.rounded_rectangle([S*0.405, S*0.715, S*0.595, S*0.755], radius=S*0.02, fill=PEACH)
+    for dens, px in {'mdpi':108,'hdpi':162,'xhdpi':216,'xxhdpi':324,'xxxhdpi':432}.items():
+        save(fg, f'{ROOT}/res/mipmap-{dens}/ic_launcher_fg.png', px)
+
 
 # ícone da notificação: silhueta branca
 sm = Image.new('RGBA', (S, S), (0,0,0,0)); d = ImageDraw.Draw(sm)
@@ -66,5 +71,4 @@ cat(d, S/2, S*0.6, S*0.36, ink=(255,255,255,255), face=False)
 save(sm, f'{ROOT}/res/drawable-xxhdpi/ic_notif.png', 72)
 
 # prévia grande para conferir
-legacy.resize((512,512), Image.LANCZOS).save('/tmp/icon_preview.png')
 print('ícones ok')

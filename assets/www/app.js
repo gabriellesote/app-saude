@@ -25,6 +25,37 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const localInputValue = (d) => ymd(d) + 'T' + fmtTime(d);
 
+/* datas digitadas no formato brasileiro DD/MM/AAAA */
+const toBR = (s) => s ? s.split('-').reverse().join('/') : '';
+function fromBR(v) {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(v || '').trim());
+  if (!m) return null;
+  const d = new Date(+m[3], +m[2] - 1, +m[1]);
+  if (d.getMonth() !== +m[2] - 1 || d.getDate() !== +m[1] || +m[3] < 1900) return null;
+  return ymd(d);
+}
+function fromTime(v) { const m = /^(\d{1,2}):(\d{2})$/.exec(String(v || '').trim()); if (!m || +m[1] > 23 || +m[2] > 59) return null; return [+m[1], +m[2]]; }
+const dateInput = (id, val, extra) => '<input class="input" id="' + id + '" data-mask="date" inputmode="numeric" autocomplete="off" placeholder="DD/MM/AAAA" maxlength="10" value="' + esc(toBR(val)) + '"' + (extra || '') + '>';
+const timeInput = (id, val) => '<input class="input" id="' + id + '" data-mask="time" inputmode="numeric" autocomplete="off" placeholder="HH:MM" maxlength="5" value="' + esc(val || '') + '">';
+const numInput = (id, val, ph, dec, extra) => '<input class="input" id="' + id + '" type="text" inputmode="' + (dec ? 'decimal' : 'numeric') + '" autocomplete="off" placeholder="' + esc(ph || '') + '" value="' + esc(val == null ? '' : String(val).replace('.', ',')) + '"' + (extra || '') + '>';
+document.addEventListener('input', (e) => {
+  const el = e.target, mk = el.dataset && el.dataset.mask;
+  if (!mk) return;
+  const dg = el.value.replace(/\D/g, '');
+  if (mk === 'date') { const d = dg.slice(0, 8); el.value = d.length > 4 ? d.slice(0, 2) + '/' + d.slice(2, 4) + '/' + d.slice(4) : d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d; }
+  if (mk === 'time') { const d = dg.slice(0, 4); el.value = d.length > 2 ? d.slice(0, 2) + ':' + d.slice(2) : d; }
+}, true);
+/* escolhas em "botões" no lugar de listas de seleção */
+const choice = (group, opts, val, cls) => '<div class="chips' + (cls ? ' ' + cls : '') + '" data-group="' + group + '">' + opts.map(([v, l, d]) =>
+  '<button type="button" class="' + (cls === 'opts' ? 'opt' : 'chip') + (String(v) === String(val) ? ' on' : '') + '" data-val="' + esc(v) + '">' + (d ? '<b>' + esc(l) + '</b><span>' + esc(d) + '</span>' : esc(l)) + '</button>').join('') + '</div>';
+function pickChoice(e) {
+  const b = e.target.closest('[data-group] [data-val]'); if (!b) return null;
+  const g = b.parentElement;
+  g.querySelectorAll('[data-val]').forEach((x) => x.classList.toggle('on', x === b));
+  return { group: g.dataset.group, val: b.dataset.val };
+}
+const groupVal = (root, g) => { const b = root.querySelector('[data-group="' + g + '"] .on'); return b ? b.dataset.val : null; };
+
 function toast(msg) {
   const t = $('#toast');
   t.textContent = msg; t.hidden = false;
@@ -50,33 +81,43 @@ function save() {
 /* ---------- mascote original: Jabu, gatinha preta ---------- */
 function jabu(opts) {
   const o = Object.assign({ mood: 'feliz', prop: '' }, opts || {});
-  const ink = '#262122';
-  let eyes;
-  if (o.mood === 'feliz') {
-    eyes = '<path d="M70 92q8-9 16 0M114 92q8-9 16 0" fill="none" stroke="#FFF8F4" stroke-width="4.5" stroke-linecap="round"/>';
-  } else if (o.mood === 'sono') {
-    eyes = '<path d="M70 94q8 6 16 0M114 94q8 6 16 0" fill="none" stroke="#FFF8F4" stroke-width="4.5" stroke-linecap="round"/>';
+  const uidg = 'j' + Math.random().toString(36).slice(2, 7);
+  let eyes, mouth;
+  if (o.mood === 'sono') {
+    eyes = '<path d="M68 104q11 9 22 0M110 104q11 9 22 0" fill="none" stroke="#FFF8F4" stroke-width="5" stroke-linecap="round"/>';
   } else {
-    eyes = '<ellipse cx="78" cy="92" rx="7" ry="8" fill="#FFF8F4"/><ellipse cx="122" cy="92" rx="7" ry="8" fill="#FFF8F4"/><circle cx="79.5" cy="93" r="3.6" fill="' + ink + '"/><circle cx="123.5" cy="93" r="3.6" fill="' + ink + '"/>';
+    const look = o.mood === 'alerta' ? 0 : 2.5;
+    eyes = [77, 123].map((x) =>
+      '<ellipse cx="' + x + '" cy="101" rx="15" ry="16.5" fill="#FFFDFB"/>' +
+      '<circle cx="' + (x + look) + '" cy="' + (103 - look / 2) + '" r="9.5" fill="#1A1617"/>' +
+      '<circle cx="' + (x + look - 3.5) + '" cy="' + (98.5 - look / 2) + '" r="3.4" fill="#fff"/>' +
+      '<circle cx="' + (x + look + 3.5) + '" cy="' + (107 - look / 2) + '" r="1.5" fill="#fff"/>').join('');
   }
+  mouth = o.mood === 'alerta'
+    ? '<ellipse cx="100" cy="128" rx="3.5" ry="4.5" fill="#F7A3A8"/>'
+    : '<path d="M93 125q3.5 4 7 0q3.5 4 7 0" fill="none" stroke="#FFF8F4" stroke-width="2.4" stroke-linecap="round"/>';
   const props = {
-    pilula: '<g transform="rotate(-30 160 150)"><rect x="140" y="140" width="44" height="20" rx="10" fill="#fff" stroke="#F1E4DE" stroke-width="2"/><path d="M162 140h12a10 10 0 0 1 0 20h-12z" fill="#F9876F"/></g>',
-    tigela: '<path d="M128 150h64a32 22 0 0 1-64 0z" fill="#F9876F"/><ellipse cx="160" cy="150" rx="32" ry="6" fill="#FDE0D8"/><circle cx="150" cy="146" r="5" fill="#7FBF8E"/><circle cx="163" cy="144" r="6" fill="#FFD27A"/><circle cx="174" cy="147" r="4.5" fill="#E38C92"/>',
-    flor: '<g transform="translate(164 140)"><circle r="7" cx="0" cy="-10" fill="#E38C92"/><circle r="7" cx="10" cy="-2" fill="#E38C92"/><circle r="7" cx="6" cy="10" fill="#E38C92"/><circle r="7" cx="-6" cy="10" fill="#E38C92"/><circle r="7" cx="-10" cy="-2" fill="#E38C92"/><circle r="5" fill="#FFD27A"/><path d="M0 16v20" stroke="#7FBF8E" stroke-width="3"/></g>',
-    coracao: '<path d="M160 168c-14-10-22-18-22-27a10 10 0 0 1 22-4 10 10 0 0 1 22 4c0 9-8 17-22 27z" fill="#F9876F"/>'
+    pilula: '<g transform="rotate(-28 146 168)"><rect x="124" y="158" width="46" height="21" rx="10.5" fill="#fff"/><path d="M147 158h12.5a10.5 10.5 0 0 1 0 21H147z" fill="#F9876F"/><rect x="129" y="162" width="12" height="4" rx="2" fill="#FFE9E2"/></g>',
+    tigela: '<path d="M116 164h60a30 21 0 0 1-60 0z" fill="#F9876F"/><ellipse cx="146" cy="164" rx="30" ry="6" fill="#FFD9CC"/><circle cx="136" cy="160" r="5.5" fill="#8CCB9B"/><circle cx="149" cy="157" r="6.5" fill="#FFD27A"/><circle cx="161" cy="161" r="5" fill="#E38C92"/>',
+    coracao: '<path d="M146 186c-16-11-25-19-25-29a11.5 11.5 0 0 1 25-5a11.5 11.5 0 0 1 25 5c0 10-9 18-25 29z" fill="#F9876F"/><ellipse cx="134" cy="156" rx="4" ry="2.6" fill="#FFD0C4" transform="rotate(-30 134 156)"/>',
+    lua: '<path d="M158 150a22 22 0 1 0 12 36a18 18 0 1 1-12-36z" fill="#E38C92"/><circle cx="168" cy="152" r="2.5" fill="#FFD27A"/><circle cx="176" cy="164" r="1.8" fill="#FFD27A"/>'
   };
   return '<svg viewBox="0 0 200 200" role="img" aria-label="Jabu, a gatinha">' +
-    '<path d="M150 170q34-4 30-36q-2-12 8-14" fill="none" stroke="' + ink + '" stroke-width="11" stroke-linecap="round"/>' +
-    '<ellipse cx="100" cy="160" rx="52" ry="34" fill="' + ink + '"/>' +
-    '<path d="M46 74L56 24Q60 18 66 23L94 50z" fill="' + ink + '" stroke="' + ink + '" stroke-width="8" stroke-linejoin="round"/>' +
-    '<path d="M154 74L144 24Q140 18 134 23L106 50z" fill="' + ink + '" stroke="' + ink + '" stroke-width="8" stroke-linejoin="round"/>' +
-    '<path d="M57 56L62 33L80 50z" fill="#F9876F"/><path d="M143 56L138 33L120 50z" fill="#F9876F"/>' +
-    '<ellipse cx="100" cy="98" rx="62" ry="54" fill="' + ink + '"/>' +
+    '<defs><radialGradient id="' + uidg + '" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#3D3536"/><stop offset=".55" stop-color="#262122"/><stop offset="1" stop-color="#171314"/></radialGradient></defs>' +
+    '<ellipse cx="100" cy="190" rx="58" ry="6" fill="#E9CFC6" opacity=".55"/>' +
+    '<path d="M150 178c26 0 38-18 32-34c-3-8-11-10-13-3" fill="none" stroke="#1F1A1B" stroke-width="12" stroke-linecap="round"/>' +
+    '<path d="M52 92L54 50Q56 43 62 47L92 68z" fill="url(#' + uidg + ')" stroke="#262122" stroke-width="6" stroke-linejoin="round"/>' +
+    '<path d="M148 92L146 50Q144 43 138 47L108 68z" fill="url(#' + uidg + ')" stroke="#262122" stroke-width="6" stroke-linejoin="round"/>' +
+    '<path d="M60 76L60 57L78 69z" fill="#F9876F" opacity=".9"/><path d="M140 76L140 57L122 69z" fill="#F9876F" opacity=".9"/>' +
+    '<path d="M100 62C142 62 164 90 165 124C166 160 148 186 116 187H84C52 186 34 160 35 124C36 90 58 62 100 62z" fill="url(#' + uidg + ')"/>' +
     eyes +
-    '<ellipse cx="64" cy="112" rx="9" ry="5" fill="#F0A0A8"/><ellipse cx="136" cy="112" rx="9" ry="5" fill="#F0A0A8"/>' +
-    '<path d="M100 110c-5-3-8-6-8-9a4 4 0 0 1 8-1.5a4 4 0 0 1 8 1.5c0 3-3 6-8 9z" fill="#F9876F"/>' +
-    '<path d="M92 116q4 5 8 0q4 5 8 0" fill="none" stroke="#FFF8F4" stroke-width="2.6" stroke-linecap="round"/>' +
-    '<rect x="70" y="146" width="60" height="11" rx="5.5" fill="#F9876F"/><rect x="94" y="154" width="12" height="14" rx="6" fill="#FFF8F4"/>' +
+    '<ellipse cx="57" cy="124" rx="10" ry="5.5" fill="#F48FA0" opacity=".75"/><ellipse cx="143" cy="124" rx="10" ry="5.5" fill="#F48FA0" opacity=".75"/>' +
+    '<path d="M100 121c-4-2.5-6.5-4.8-6.5-7.2a3.3 3.3 0 0 1 6.5-1.2a3.3 3.3 0 0 1 6.5 1.2c0 2.4-2.5 4.7-6.5 7.2z" fill="#F9876F"/>' +
+    mouth +
+    '<path d="M58 148Q100 162 142 148" fill="none" stroke="#F9876F" stroke-width="9" stroke-linecap="round"/>' +
+    '<circle cx="100" cy="161" r="7" fill="#FFF3EE"/><path d="M100 164c-2.4-1.6-3.8-2.8-3.8-4.2a1.9 1.9 0 0 1 3.8-.7a1.9 1.9 0 0 1 3.8.7c0 1.4-1.4 2.6-3.8 4.2z" fill="#F9876F"/>' +
+    '<ellipse cx="78" cy="184" rx="16" ry="9" fill="#2E2829"/><ellipse cx="122" cy="184" rx="16" ry="9" fill="#2E2829"/>' +
+    '<path d="M74 185v4M82 185v4M118 185v4M126 185v4" stroke="#4A4243" stroke-width="2" stroke-linecap="round"/>' +
     (props[o.prop] || '') + '</svg>';
 }
 
@@ -95,6 +136,7 @@ const I = {
   bell: '<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   drop: '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>',
+  list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
   scale: '<rect x="3" y="4" width="18" height="16" rx="4"/><path d="M8.5 10a5 5 0 0 1 7 0l-2.5 2.5"/>'
 };
 const ico = (n, size) => '<svg width="' + (size || 22) + '" height="' + (size || 22) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + I[n] + '</svg>';
@@ -113,6 +155,8 @@ function renderTabs() {
 }
 function go(t) { tab = t; render(); window.scrollTo(0, 0); }
 function render() {
+  if (onb !== null) { $('#tabs').hidden = true; $('#screen').innerHTML = renderOnb(); return; }
+  $('#tabs').hidden = false;
   renderTabs();
   $('#screen').innerHTML = ({ inicio: renderHome, remedios: renderMeds, ciclo: renderCycle, comida: renderFood, perfil: renderProfile })[tab]();
 }
@@ -134,6 +178,7 @@ function closeSheet() {
 }
 window.appBack = function () {
   if (closeSheet()) return true;
+  if (onb !== null) { if (onb > 0) { onb--; render(); return true; } return false; }
   if (tab !== 'inicio') { go('inicio'); return true; }
   return false;
 };
@@ -175,18 +220,25 @@ function medsSorted() {
   });
 }
 
-function medCard(m, compact) {
+function countdown(n) {
+  const now = new Date(), dd = daysBetween(ymd(now), ymd(n));
+  if (n < now) return { big: 'Atrasado', small: 'era ' + fmtShort(n) + ' às ' + fmtTime(n) };
+  if (dd === 0) return { big: 'Hoje', small: 'às ' + fmtTime(n) };
+  if (dd === 1) return { big: 'Amanhã', small: 'às ' + fmtTime(n) };
+  return { big: dd + ' dias', small: fmtShort(n) + ' às ' + fmtTime(n) };
+}
+function medCard(m) {
   const n = nextDose(m), l = lastDose(m);
-  const w = n ? whenText(n) : null;
-  return '<div class="card"><div class="row">' +
+  const w = n ? whenText(n) : null, cd = n ? countdown(n) : null;
+  return '<div class="card med-card"><div class="row">' +
     '<div class="med-ico" style="background:' + esc(m.color) + '22;color:' + esc(m.color) + '">' + ico('pill', 24) + '</div>' +
-    '<div class="grow"><div class="row between"><h3>' + esc(m.name) + '</h3>' + (w ? '<span class="tag ' + w.cls + '">' + w.label + '</span>' : '<span class="tag info">Sem dose</span>') + '</div>' +
-    '<div class="small muted">' + (m.dose ? esc(m.dose) + ' · ' : '') + 'a cada ' + m.every + ' ' + UNITS[m.unit][m.every === 1 ? 0 : 1] + '</div></div></div>' +
-    '<div class="row between" style="margin-top:12px"><div class="small">' +
-    (n ? '<b>Próxima:</b> ' + esc(w.text) + '<br><span class="muted">Última: ' + fmtDate(l) + ' às ' + fmtTime(l) + '</span>' : '<span class="muted">Registre a última dose para eu calcular a próxima.</span>') +
-    '</div><button class="btn sm" style="flex:none" data-act="dose" data-id="' + esc(m.id) + '">' + ico('check', 18) + 'Tomei</button></div>' +
-    (compact ? '' : '<div class="row" style="margin-top:10px;gap:8px"><button class="btn sm ghost" data-act="med-hist" data-id="' + esc(m.id) + '">Histórico</button><button class="btn sm ghost" data-act="med-edit" data-id="' + esc(m.id) + '">' + ico('edit', 16) + 'Editar</button></div>') +
-    '</div>';
+    '<div class="grow"><h3>' + esc(m.name) + '</h3><div class="small muted">' + (m.dose ? esc(m.dose) + ' · ' : '') + 'a cada ' + m.every + ' ' + UNITS[m.unit][m.every === 1 ? 0 : 1] + '</div></div>' +
+    (w ? '<span class="tag ' + w.cls + '">' + w.label + '</span>' : '<span class="tag info">Sem dose</span>') + '</div>' +
+    (n ? '<div class="next-box ' + w.cls + '"><div><span>Próxima dose</span><b>' + esc(cd.big) + '</b></div><div class="r"><span>' + esc(cd.small) + '</span><span>Última: ' + fmtShort(l) + '</span></div></div>'
+      : '<div class="next-box none"><span>Registre a última dose para eu calcular a próxima.</span></div>') +
+    '<div class="row" style="gap:8px;margin-top:12px"><button class="btn sm grow" data-act="dose" data-id="' + esc(m.id) + '">' + ico('check', 18) + 'Tomei</button>' +
+    '<button class="icon-btn" data-act="med-hist" data-id="' + esc(m.id) + '" aria-label="Histórico">' + ico('list', 20) + '</button>' +
+    '<button class="icon-btn" data-act="med-edit" data-id="' + esc(m.id) + '" aria-label="Editar">' + ico('edit', 20) + '</button></div></div>';
 }
 
 function renderMeds() {
@@ -194,7 +246,7 @@ function renderMeds() {
   return '<div class="top"><div><h1>Remédios</h1><div class="sub">Doses e próximos lembretes</div></div>' +
     '<button class="btn fab" data-act="med-new" aria-label="Adicionar remédio">' + ico('plus', 26) + '</button></div>' +
     (list.length ? list.map((m) => medCard(m)).join('') :
-      '<div class="card hero peach"><div class="bubble"><b>Nenhum remédio ainda</b><p class="small">Adicione, por exemplo, a sua injeção que é a cada 3 meses. Eu aviso quando a próxima estiver chegando.</p><button class="btn sm" style="margin-top:12px" data-act="med-new">Adicionar remédio</button></div>' + jabu({ prop: 'pilula' }) + '</div>') +
+      '<div class="card hero peach"><div class="bubble"><b>Nenhum remédio ainda</b><p class="small">Cadastre seus remédios e eu aviso quando a próxima dose estiver chegando, miau!</p><button class="btn sm" style="margin-top:12px" data-act="med-new">Adicionar remédio</button></div>' + jabu({ prop: 'pilula' }) + '</div>') +
     notifHint();
 }
 
@@ -209,50 +261,74 @@ function medForm(m) {
   const isNew = !m;
   m = m || { name: '', dose: '', every: 1, unit: 'dias', remindBefore: true, color: MED_COLORS[S.meds.length % MED_COLORS.length] };
   openSheet('<h2>' + (isNew ? 'Novo remédio' : 'Editar remédio') + '</h2>' +
-    '<label class="field"><span>Nome</span><input class="input" id="m-name" value="' + esc(m.name) + '" placeholder="Ex.: Anticoncepcional injetável"></label>' +
-    '<label class="field"><span>Dose (opcional)</span><input class="input" id="m-dose" value="' + esc(m.dose) + '" placeholder="Ex.: 1 injeção, 1 comprimido"></label>' +
-    '<div class="field"><span>Tomar a cada</span><div class="two"><input class="input" id="m-every" type="number" inputmode="numeric" min="1" value="' + esc(m.every) + '">' +
-    '<select class="input" id="m-unit">' + Object.keys(UNITS).map((u) => '<option value="' + u + '"' + (m.unit === u ? ' selected' : '') + '>' + UNITS[u][1] + '</option>').join('') + '</select></div></div>' +
-    '<div class="chips" style="margin:-4px 0 14px"><button class="chip" data-preset="3,meses">3 meses</button><button class="chip" data-preset="1,meses">1 mês</button><button class="chip" data-preset="1,dias">todo dia</button><button class="chip" data-preset="8,horas">8 em 8 h</button><button class="chip" data-preset="12,horas">12 em 12 h</button></div>' +
-    (isNew ? '<label class="field"><span>Quando tomou a última dose? (opcional)</span><input class="input" id="m-last" type="datetime-local" value=""></label>' : '') +
-    '<label class="row" style="margin-bottom:16px"><input type="checkbox" id="m-before"' + (m.remindBefore ? ' checked' : '') + ' style="width:22px;height:22px;accent-color:#F9876F"><span class="small">Para remédios de intervalo longo, avisar também 1 dia antes</span></label>' +
-    '<div class="field"><span>Cor</span><div class="chips" id="m-colors">' + MED_COLORS.map((c) => '<button class="chip' + (c === m.color ? ' on' : '') + '" data-color="' + c + '" style="' + (c === m.color ? 'background:' + c + ';border-color:' + c : '') + '"><span class="dot" style="background:' + c + '"></span></button>').join('') + '</div></div>' +
+    '<label class="field"><span>Nome</span><input class="input" id="m-name" value="' + esc(m.name) + '" placeholder="Ex.: Vitamina D" autocomplete="off"></label>' +
+    '<label class="field"><span>Dose (opcional)</span><input class="input" id="m-dose" value="' + esc(m.dose) + '" placeholder="Ex.: 1 comprimido" autocomplete="off"></label>' +
+    '<div class="field"><span>Tomar a cada</span><div class="every">' + numInput('m-every', m.every, '1') + choice('unit', Object.keys(UNITS).map((u) => [u, UNITS[u][1]]), m.unit, 'seg') + '</div></div>' +
+    '<div class="field"><span>Atalhos</span><div class="chips"><button class="chip" data-preset="3,meses">a cada 3 meses</button><button class="chip" data-preset="1,meses">todo mês</button><button class="chip" data-preset="1,semanas">toda semana</button><button class="chip" data-preset="1,dias">todo dia</button><button class="chip" data-preset="12,horas">de 12 em 12 h</button><button class="chip" data-preset="8,horas">de 8 em 8 h</button></div></div>' +
+    (isNew ? '<div class="field"><span>Última dose (opcional)</span><div class="two">' + dateInput('m-lastd', '') + timeInput('m-lastt', '') + '</div><p class="hint">Se já tomou alguma vez, preencha para eu calcular a próxima.</p></div>' : '') +
+    '<button type="button" class="toggle' + (m.remindBefore ? ' on' : '') + '" id="m-before"><span class="sw"></span><span>Avisar também 1 dia antes <small>para remédios de intervalo longo</small></span></button>' +
+    '<div class="field"><span>Cor</span><div class="chips" id="m-colors">' + MED_COLORS.map((c) => '<button type="button" class="swatch' + (c === m.color ? ' on' : '') + '" data-color="' + c + '" style="background:' + c + '" aria-label="Cor"></button>').join('') + '</div></div>' +
     '<button class="btn block" id="m-save">Salvar</button>' +
     (isNew ? '' : '<button class="btn block danger" style="margin-top:10px" id="m-del">Apagar remédio</button>'));
   let color = m.color;
   $('#sheet').onclick = (e) => {
+    if (pickChoice(e)) return;
     const p = e.target.closest('[data-preset]');
-    if (p) { const [ev, u] = p.dataset.preset.split(','); $('#m-every').value = ev; $('#m-unit').value = u; return; }
+    if (p) {
+      const [ev, u] = p.dataset.preset.split(',');
+      $('#m-every').value = ev;
+      $('#sheet').querySelectorAll('[data-group="unit"] [data-val]').forEach((x) => x.classList.toggle('on', x.dataset.val === u));
+      return;
+    }
+    if (e.target.closest('#m-before')) { $('#m-before').classList.toggle('on'); return; }
     const c = e.target.closest('[data-color]');
-    if (c) { color = c.dataset.color; document.querySelectorAll('#m-colors .chip').forEach((b) => { const on = b.dataset.color === color; b.classList.toggle('on', on); b.style.background = on ? color : ''; b.style.borderColor = on ? color : ''; }); return; }
+    if (c) { color = c.dataset.color; document.querySelectorAll('#m-colors .swatch').forEach((b) => b.classList.toggle('on', b.dataset.color === color)); return; }
     if (e.target.closest('#m-save')) {
       const name = $('#m-name').value.trim(), every = parseInt($('#m-every').value, 10);
       if (!name) { toast('Escreva o nome do remédio.'); return; }
-      if (!(every > 0)) { toast('O intervalo precisa ser 1 ou mais.'); return; }
-      const data = { name: name, dose: $('#m-dose').value.trim(), every: every, unit: $('#m-unit').value, remindBefore: $('#m-before').checked, color: color };
+      if (!(every > 0 && every < 1000)) { toast('O intervalo precisa ser 1 ou mais.'); return; }
+      const data = { name: name, dose: $('#m-dose').value.trim(), every: every, unit: groupVal($('#sheet'), 'unit') || 'dias', remindBefore: $('#m-before').classList.contains('on'), color: color };
+      let first = null;
+      if (isNew && ($('#m-lastd').value || $('#m-lastt').value)) {
+        const d = fromBR($('#m-lastd').value), t = $('#m-lastt').value ? fromTime($('#m-lastt').value) : [8, 0];
+        if (!d) { toast('Confira a data da última dose (DD/MM/AAAA).'); return; }
+        if (!t) { toast('Confira o horário (HH:MM).'); return; }
+        first = parseYmd(d); first.setHours(t[0], t[1], 0, 0);
+        if (first > new Date(Date.now() + 5 * 60000)) { toast('A última dose não pode ser no futuro.'); return; }
+      }
       if (isNew) {
         const rec = Object.assign({ id: uid(), history: [] }, data);
-        const last = $('#m-last') && $('#m-last').value;
-        if (last) rec.history.push(new Date(last).toISOString());
+        if (first) rec.history.push(first.toISOString());
         S.meds.push(rec);
       } else Object.assign(m, data);
       save(); syncReminders(); closeSheet(); render(); askNotifOnce();
       toast('Remédio salvo.');
     }
     if (e.target.closest('#m-del')) {
-      if (!e.target.dataset.sure) { e.target.dataset.sure = '1'; e.target.textContent = 'Toque de novo para apagar'; return; }
+      const b = e.target.closest('#m-del');
+      if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Toque de novo para apagar'; return; }
       S.meds = S.meds.filter((x) => x.id !== m.id); save(); syncReminders(); closeSheet(); render(); toast('Remédio apagado.');
     }
   };
 }
 
 function doseForm(m) {
+  const now = new Date();
   openSheet('<h2>Registrar dose</h2><p class="muted" style="margin:-6px 0 14px">' + esc(m.name) + '</p>' +
-    '<label class="field"><span>Quando você tomou?</span><input class="input" id="d-when" type="datetime-local" value="' + localInputValue(new Date()) + '"></label>' +
+    '<div class="field"><span>Quando você tomou?</span><div class="chips" style="margin-bottom:10px"><button type="button" class="chip on" data-when="agora">Agora</button><button type="button" class="chip" data-when="outro">Outro dia ou horário</button></div>' +
+    '<div id="d-other" hidden><div class="two">' + dateInput('d-date', ymd(now)) + timeInput('d-time', fmtTime(now)) + '</div></div></div>' +
     '<button class="btn block" id="d-save">' + ico('check', 18) + 'Registrar</button>');
-  $('#d-save').onclick = () => {
-    const v = $('#d-when').value; if (!v) return;
-    const d = new Date(v);
+  $('#sheet').onclick = (e) => {
+    const w = e.target.closest('[data-when]');
+    if (w) { $('#sheet').querySelectorAll('[data-when]').forEach((x) => x.classList.toggle('on', x === w)); $('#d-other').hidden = w.dataset.when !== 'outro'; return; }
+    if (!e.target.closest('#d-save')) return;
+    let d = new Date();
+    if (!$('#d-other').hidden) {
+      const dd = fromBR($('#d-date').value), tt = fromTime($('#d-time').value);
+      if (!dd) { toast('Confira a data (DD/MM/AAAA).'); return; }
+      if (!tt) { toast('Confira o horário (HH:MM).'); return; }
+      d = parseYmd(dd); d.setHours(tt[0], tt[1], 0, 0);
+    }
     if (d > new Date(Date.now() + 5 * 60000)) { toast('Essa data ainda não chegou.'); return; }
     m.history.push(d.toISOString()); save(); syncReminders(); closeSheet(); render();
     const n = nextDose(m);
@@ -349,7 +425,7 @@ function renderCycle() {
   } else { headline = 'Vamos começar'; sub = 'Toque nos dias em que você menstruou para eu aprender o seu ciclo.'; }
   return '<div class="top"><div><h1>Ciclo</h1><div class="sub">Menstruação e sintomas</div></div></div>' +
     '<div class="card hero rose"><div class="bubble"><b>' + esc(headline) + '</b><p class="small">' + esc(sub) + '</p>' +
-    '<button class="btn sm" style="margin-top:12px;background:var(--secondary)" data-act="period-today">' + (st.inPeriod ? 'Registrar sintomas de hoje' : 'Menstruei hoje') + '</button></div>' + jabu({ prop: 'flor', mood: st.inPeriod ? 'sono' : 'feliz' }) + '</div>' +
+    '<button class="btn sm" style="margin-top:12px;background:var(--secondary)" data-act="period-today">' + (st.inPeriod ? 'Registrar sintomas de hoje' : 'Menstruei hoje') + '</button></div>' + jabu({ prop: 'lua', mood: st.inPeriod ? 'sono' : 'feliz' }) + '</div>' +
     '<div class="card"><div class="row between" style="margin-bottom:10px"><button class="icon-btn" data-act="cal-prev" aria-label="Mês anterior">' + ico('left') + '</button><h3>' + MESES[mo].replace(/^./, (c) => c.toUpperCase()) + ' ' + y + '</h3><button class="icon-btn" data-act="cal-next" aria-label="Próximo mês">' + ico('right') + '</button></div>' +
     '<div class="cal">' + cells + '</div>' +
     '<div class="legend"><span><span class="dot" style="background:var(--secondary)"></span>Menstruação</span><span><span class="dot" style="border:2px dashed var(--secondary)"></span>Previsão</span><span><span class="dot" style="background:var(--primary);width:6px;height:6px"></span>Sintomas</span></div></div>' +
@@ -372,6 +448,7 @@ function recentSymptoms() {
 }
 
 function dayForm(key) {
+  if (key > today()) { toast('Esse dia ainda não chegou.'); return; }
   const sym = Object.assign({ s: [], humor: '', nota: '' }, S.symptoms[key] || {});
   sym.s = (sym.s || []).slice();
   let flow = S.periodDays[key] || '';
@@ -401,8 +478,8 @@ function dayForm(key) {
 /* ======================================================
    PERFIL E META DE CALORIAS
    ====================================================== */
-const ACTIVITY = [['1.2', 'Sedentária', 'pouco exercício'], ['1.375', 'Leve', '1 a 3x/semana'], ['1.55', 'Moderada', '3 a 5x/semana'], ['1.725', 'Intensa', '6 ou 7x/semana']];
-const PACE = [['250', 'Devagar', '~0,25 kg/semana'], ['500', 'Moderado', '~0,5 kg/semana'], ['750', 'Mais rápido', '~0,75 kg/semana']];
+const ACTIVITY = [['1.2', 'Sedentária', 'Quase não faço exercício'], ['1.375', 'Leve', 'Exercício 1 a 3 vezes por semana'], ['1.55', 'Moderada', 'Exercício 3 a 5 vezes por semana'], ['1.725', 'Intensa', 'Exercício quase todo dia']];
+const PACE = [['250', 'Devagar', 'Cerca de 0,25 kg por semana'], ['500', 'Moderado', 'Cerca de 0,5 kg por semana'], ['750', 'Mais rápido', 'Cerca de 0,75 kg por semana']];
 function currentWeight() { const w = S.weights.slice().sort((a, b) => a.d < b.d ? -1 : 1); return w.length ? w[w.length - 1].kg : null; }
 function ageFrom(birth) {
   if (!birth) return null;
@@ -430,27 +507,32 @@ function calc() {
   return { ready: true, bmr: round(bmr), tdee: round(tdee), bmi: bmi, age: age, kg: kg, auto: goal, goal: manual || goal, manual: !!manual, note: note };
 }
 
+function profileSummary() {
+  const c = calc();
+  return '<div class="card hero peach"><div class="bubble"><b>' + (c.goal ? c.goal + ' kcal por dia' : 'Sua meta aparece aqui') + '</b><p class="small">' +
+    (c.ready ? (c.manual ? 'Meta escolhida por você. A calculada seria ' + c.auto + ' kcal.' : 'Estimativa para emagrecer com segurança.') : 'Preencha nascimento, altura e peso para eu calcular.') + '</p></div>' + jabu({ prop: 'coracao' }) + '</div>' +
+    (c.ready ? '<div class="stats">' +
+      '<div><span>Idade</span><b>' + c.age + '</b></div>' +
+      '<div><span>IMC</span><b>' + c.bmi.toFixed(1).replace('.', ',') + '</b></div>' +
+      '<div><span>Em repouso</span><b>' + c.bmr + '<small> kcal</small></b></div>' +
+      '<div><span>Gasto no dia</span><b>' + c.tdee + '<small> kcal</small></b></div></div>' +
+      (c.note ? '<p class="alert">' + esc(c.note) + '</p>' : '') +
+      '<p class="note" style="margin:0 4px 6px">Cálculo pela fórmula de Mifflin-St Jeor. É uma estimativa e não substitui orientação médica ou de nutricionista.</p>' : '');
+}
+
 function renderProfile() {
-  const p = S.profile, c = calc();
+  const p = S.profile;
   const ws = S.weights.slice().sort((a, b) => a.d < b.d ? -1 : 1);
   return '<div class="top"><div><h1>Perfil</h1><div class="sub">Seus dados e a meta do dia</div></div></div>' +
-    '<div class="card hero peach"><div class="bubble"><b>' + (c.goal ? c.goal + ' kcal por dia' : 'Sua meta aparece aqui') + '</b><p class="small">' +
-    (c.ready ? (c.manual ? 'Meta personalizada por você. A calculada seria ' + c.auto + ' kcal.' : 'Estimativa para emagrecer com segurança.') : 'Preencha nascimento, altura e peso para eu calcular.') + '</p></div>' + jabu({ prop: 'coracao' }) + '</div>' +
-    (c.ready ? '<div class="card"><div class="two" style="row-gap:14px">' +
-      '<div><div class="tiny muted">Idade</div><div class="big">' + c.age + '</div></div>' +
-      '<div><div class="tiny muted">IMC</div><div class="big">' + c.bmi.toFixed(1).replace('.', ',') + '</div></div>' +
-      '<div><div class="tiny muted">Gasto em repouso</div><div class="big">' + c.bmr + '<span class="small muted"> kcal</span></div></div>' +
-      '<div><div class="tiny muted">Gasto no dia</div><div class="big">' + c.tdee + '<span class="small muted"> kcal</span></div></div></div>' +
-      (c.note ? '<p class="small" style="margin-top:12px;background:var(--warn-soft);padding:10px 12px;border-radius:12px">' + esc(c.note) + '</p>' : '') +
-      '<p class="note" style="margin-top:10px">Cálculo pela fórmula de Mifflin-St Jeor. É uma estimativa, não substitui orientação médica ou de nutricionista.</p></div>' : '') +
-    '<div class="section-title"><h3>Seus dados</h3></div><div class="card">' +
-    '<label class="field"><span>Como posso te chamar?</span><input class="input" data-p="name" value="' + esc(p.name) + '" placeholder="Seu nome"></label>' +
-    '<div class="two"><label class="field"><span>Nascimento</span><input class="input" type="date" data-p="birth" value="' + esc(p.birth) + '"></label>' +
-    '<label class="field"><span>Altura (cm)</span><input class="input" type="number" inputmode="numeric" data-p="height" value="' + esc(p.height) + '" placeholder="165"></label></div>' +
-    '<div class="field"><span>Sexo (usado na fórmula)</span><div class="chips"><button class="chip' + (p.sex === 'f' ? ' on' : '') + '" data-sex="f">Feminino</button><button class="chip' + (p.sex === 'm' ? ' on' : '') + '" data-sex="m">Masculino</button></div></div>' +
-    '<label class="field"><span>Atividade física</span><select class="input" data-p="activity">' + ACTIVITY.map(([v, l, d]) => '<option value="' + v + '"' + (p.activity === v ? ' selected' : '') + '>' + l + ' (' + d + ')</option>').join('') + '</select></label>' +
-    '<label class="field"><span>Ritmo para emagrecer</span><select class="input" data-p="pace">' + PACE.map(([v, l, d]) => '<option value="' + v + '"' + (p.pace === v ? ' selected' : '') + '>' + l + ' (' + d + ')</option>').join('') + '</select></label>' +
-    '<label class="field" style="margin-bottom:0"><span>Meta personalizada (opcional, kcal)</span><input class="input" type="number" inputmode="numeric" data-p="manualGoal" value="' + esc(p.manualGoal) + '" placeholder="Deixe vazio para usar a calculada"></label></div>' +
+    '<div id="prof-sum">' + profileSummary() + '</div>' +
+    '<div class="section-title"><h3>Seus dados</h3></div><div class="card form" id="prof-form">' +
+    '<label class="field"><span>Como posso te chamar?</span><input class="input" data-p="name" value="' + esc(p.name) + '" placeholder="Seu nome" autocomplete="off"></label>' +
+    '<div class="two"><label class="field"><span>Nascimento</span>' + dateInput('p-birth', p.birth, ' data-p="birth"') + '</label>' +
+    '<label class="field"><span>Altura (cm)</span>' + numInput('p-height', p.height, '163', false, ' data-p="height"') + '</label></div>' +
+    '<div class="field"><span>Para a conta das calorias, usar a fórmula</span>' + choice('sex', [['f', 'Feminina'], ['m', 'Masculina']], p.sex, 'seg') + '</div>' +
+    '<div class="field"><span>Atividade física</span>' + choice('activity', ACTIVITY, p.activity, 'opts') + '</div>' +
+    '<div class="field"><span>Ritmo para emagrecer</span>' + choice('pace', PACE, p.pace, 'opts') + '</div>' +
+    '<label class="field" style="margin-bottom:0"><span>Meta escolhida por você (opcional, kcal)</span>' + numInput('p-goal', p.manualGoal, 'Vazio usa a meta calculada', false, ' data-p="manualGoal"') + '</label></div>' +
     '<div class="section-title"><h3>Peso</h3><button class="link" data-act="weight-add">+ Registrar peso</button></div><div class="card">' +
     (ws.length ? weightChart(ws) + ws.slice(-5).reverse().map((w) => '<div class="list-item"><div class="grow"><div class="t">' + String(w.kg).replace('.', ',') + ' kg</div><div class="s">' + fmtDate(parseYmd(w.d)) + '</div></div><button class="icon-btn" data-wdel="' + esc(w.id) + '" aria-label="Apagar">' + ico('trash', 18) + '</button></div>').join('')
       : '<div class="empty">Nenhum peso registrado.<br><button class="btn sm" style="margin-top:10px" data-act="weight-add">Registrar peso</button></div>') + '</div>' +
@@ -458,6 +540,20 @@ function renderProfile() {
     '<div class="section-title"><h3>Atualizações</h3></div><div class="card" id="upd-card">' + updateBlock() + '</div>' +
     '<div class="section-title"><h3>Cópia de segurança</h3></div><div class="card"><p class="small muted" style="margin-bottom:12px">Seus registros ficam só neste celular. Guarde uma cópia de vez em quando (no WhatsApp, e-mail ou Drive).</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm soft" data-act="backup">Fazer cópia</button><button class="btn sm ghost" data-act="restore">Restaurar cópia</button></div></div>' +
     '<p class="note" style="margin:14px 4px">Calorias dos alimentos: TACO, Tabela Brasileira de Composição de Alimentos, 4ª ed. (NEPA/UNICAMP, 2011). Medidas caseiras: IBGE, POF 2008-2009. Jabu é a mascote deste app.</p>';
+}
+
+/* salva um campo do perfil sem redesenhar a tela (para não fechar o teclado) */
+function setProfile(k, v) {
+  if (k === 'birth') {
+    if (v && !fromBR(v)) { toast('Confira a data de nascimento (DD/MM/AAAA).'); return false; }
+    v = v ? fromBR(v) : '';
+    if (v && ageFrom(v) === null) { toast('Confira a data de nascimento.'); return false; }
+  }
+  if (k === 'height' && v && !(num(v) > 80 && num(v) < 250)) { toast('Confira a altura em centímetros, por exemplo 163.'); return false; }
+  if (k === 'manualGoal' && v && !(num(v) >= 800 && num(v) <= 6000)) { toast('A meta precisa ficar entre 800 e 6000 kcal.'); return false; }
+  S.profile[k] = String(v).trim(); save();
+  const sum = $('#prof-sum'); if (sum) sum.innerHTML = profileSummary();
+  return true;
 }
 
 function weightChart(ws) {
@@ -477,11 +573,12 @@ function notifBlock() {
 }
 
 function weightForm() {
-  openSheet('<h2>Registrar peso</h2><div class="two"><label class="field"><span>Peso (kg)</span><input class="input" id="w-kg" type="number" inputmode="decimal" step="0.1" placeholder="68,5" value="' + esc(currentWeight() || '') + '"></label>' +
-    '<label class="field"><span>Data</span><input class="input" id="w-d" type="date" value="' + today() + '"></label></div><button class="btn block" id="w-save">Salvar</button>');
+  openSheet('<h2>Registrar peso</h2><div class="two"><label class="field"><span>Peso (kg)</span>' + numInput('w-kg', currentWeight() || '', '68,5', true) + '</label>' +
+    '<label class="field"><span>Data</span>' + dateInput('w-d', today()) + '</label></div><button class="btn block" id="w-save">Salvar</button>');
   $('#w-save').onclick = () => {
-    const kg = num($('#w-kg').value), d = $('#w-d').value || today();
+    const kg = num($('#w-kg').value), d = fromBR($('#w-d').value);
     if (!(kg > 20 && kg < 400)) { toast('Confira o peso.'); return; }
+    if (!d || d > today()) { toast('Confira a data (DD/MM/AAAA).'); return; }
     S.weights = S.weights.filter((w) => w.d !== d);
     S.weights.push({ id: uid(), d: d, kg: Math.round(kg * 10) / 10 });
     save(); closeSheet(); render(); toast('Peso salvo.');
@@ -507,7 +604,8 @@ function restore() {
    COMIDA
    ====================================================== */
 const MEALS = [['cafe', 'Café da manhã'], ['almoco', 'Almoço'], ['lanche', 'Lanches'], ['jantar', 'Jantar']];
-const FOODS = (window.TACO || []).filter((f) => f[3] != null).map((f) => ({ id: 't' + f[0], name: f[1], group: f[2], kcal: f[3], p: f[4], c: f[5], g: f[6], ms: f[7] || [], key: norm(f[1] + ' ' + f[2]) }));
+const prettyName = (n) => String(n).replace(/\/(\d+)\s*minutos/i, ' ($1 min)').replace(/\s*,\s*/g, ' ').replace(/\s+/g, ' ').trim();
+const FOODS = (window.TACO || []).filter((f) => f[3] != null).map((f) => ({ id: 't' + f[0], name: prettyName(f[1]), taco: f[1], group: f[2], kcal: f[3], p: f[4], c: f[5], g: f[6], ms: f[7] || [], key: norm(f[1] + ' ' + f[2]).replace(/,/g, ' ') }));
 const allFoods = () => S.custom.map((c) => Object.assign({ ms: [], group: 'Meus alimentos', key: norm(c.name) }, c)).concat(FOODS);
 const findFood = (id) => allFoods().find((f) => f.id === id);
 const dayItems = (d) => S.food[d] || [];
@@ -519,7 +617,7 @@ function ring(value, goal, size) {
   return '<div class="ring" style="width:' + size + 'px;height:' + size + 'px"><svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '">' +
     '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="#F6E6DF" stroke-width="12"/>' +
     '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="' + (over ? '#E2674E' : '#F9876F') + '" stroke-width="12" stroke-linecap="round" opacity="' + (pct > 0 ? 1 : 0) + '" stroke-dasharray="' + (C * pct).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/></svg>' +
-    '<div class="center"><div><div class="big" style="font-size:' + (size > 120 ? 30 : 22) + 'px">' + round(value) + '</div><div class="tiny muted">' + (goal && size > 110 ? 'de ' + goal + ' kcal' : 'kcal') + '</div></div></div></div>';
+    '<div class="center"><div><div class="big" style="font-size:' + Math.round(size * (String(round(value)).length <= 3 ? 0.25 : String(round(value)).length === 4 ? 0.21 : 0.17)) + 'px">' + round(value) + '</div><div class="tiny muted">' + (goal && size > 110 ? 'de ' + goal + ' kcal' : 'kcal') + '</div></div></div></div>';
 }
 function dayLabel(d) {
   const diff = daysBetween(today(), d);
@@ -543,7 +641,7 @@ function renderFood() {
     MEALS.map(([k, l]) => {
       const items = dayItems(d).filter((x) => x.meal === k), sum = items.reduce((a, x) => a + x.kcal, 0);
       return '<div class="card"><div class="meal-head"><h3>' + l + '</h3><span class="small muted">' + round(sum) + ' kcal</span></div>' +
-        items.map((x) => '<div class="list-item"><div class="grow"><div class="t">' + esc(x.name) + '</div><div class="s">' + esc(x.qty || (x.grams + ' g')) + ' · ' + round(x.kcal) + ' kcal</div></div><button class="icon-btn" data-fdel="' + esc(x.id) + '" aria-label="Remover">' + ico('trash', 18) + '</button></div>').join('') +
+        items.map((x) => '<div class="list-item"><div class="grow"><div class="t">' + esc(prettyName(x.name)) + '</div><div class="s">' + esc(x.qty || (x.grams + ' g')) + ' · ' + round(x.kcal) + ' kcal</div></div><button class="icon-btn" data-fdel="' + esc(x.id) + '" aria-label="Remover">' + ico('trash', 18) + '</button></div>').join('') +
         '<button class="btn sm soft" style="margin-top:10px" data-act="food-add" data-meal="' + k + '">' + ico('plus', 18) + 'Adicionar</button></div>';
     }).join('');
 }
@@ -572,7 +670,7 @@ function searchFoods(q) {
     const rec = S.recent.map(findFood).filter(Boolean);
     if (rec.length) return rec.slice(0, 12);
     return ['Ovo, de galinha, inteiro, cozido/10minutos', 'Arroz, tipo 1, cozido', 'Feijão, carioca, cozido', 'Banana, prata, crua', 'Pão, trigo, francês', 'Frango, peito, sem pele, grelhado', 'Café, infusão 10%', 'Leite, de vaca, integral']
-      .map((n) => FOODS.find((f) => f.name === n)).filter(Boolean);
+      .map((n) => FOODS.find((f) => f.taco === n)).filter(Boolean);
   }
   const words = norm(q).split(/\s+/).filter(Boolean);
   const scored = [];
@@ -593,22 +691,23 @@ function measureLabel(l) { return /^(metade|porção|meia)/.test(l) ? l : '1 ' +
 function portionForm(f, meal) {
   const measures = (f.ms || []).slice(0, 6);
   openSheet('<h2 style="margin-bottom:4px">' + esc(f.name) + '</h2><p class="small muted" style="margin-bottom:14px">' + round(f.kcal) + ' kcal em 100 g' + (f.src ? ' · ' + esc(f.src) : '') + '</p>' +
-    '<label class="field"><span>Quantidade em gramas</span><input class="input" id="p-g" type="number" inputmode="decimal" value="100"></label>' +
+    '<label class="field"><span>Quantidade em gramas</span>' + numInput('p-g', 100, '100', true) + '</label>' +
     '<div class="chips" style="margin:-4px 0 14px">' + measures.map(([l, g]) => '<button class="chip" data-g="' + g + '" data-l="' + esc(l) + '">' + esc(measureLabel(l)) + ' (' + String(g).replace('.', ',') + ' g)</button>').join('') + [50, 100, 150, 200].map((g) => '<button class="chip" data-g="' + g + '">' + g + ' g</button>').join('') + '</div>' +
-    '<label class="field"><span>Refeição</span><select class="input" id="p-meal">' + MEALS.map(([k, l]) => '<option value="' + k + '"' + (k === meal ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>' +
+    '<div class="field"><span>Refeição</span>' + choice('meal', MEALS, meal) + '</div>' +
     '<div class="card peach row between" style="box-shadow:none"><span class="small">Total</span><span class="big" id="p-k">' + round(f.kcal) + ' kcal</span></div>' +
     '<button class="btn block" id="p-add">Adicionar</button>');
   let label = '';
   const upd = () => { const g = num($('#p-g').value) || 0; $('#p-k').textContent = round(f.kcal * g / 100) + ' kcal'; };
   $('#p-g').oninput = () => { label = ''; upd(); };
   $('#sheet').onclick = (e) => {
+    if (pickChoice(e)) return;
     const c = e.target.closest('[data-g]');
     if (c) { $('#p-g').value = c.dataset.g; label = c.dataset.l ? measureLabel(c.dataset.l) : ''; upd(); return; }
     if (e.target.closest('#p-add')) {
       const g = num($('#p-g').value);
-      if (!(g > 0)) { toast('Informe a quantidade.'); return; }
+      if (!(g > 0 && g < 5000)) { toast('Informe a quantidade em gramas.'); return; }
       const k = g / 100, d = view.foodDay;
-      (S.food[d] = S.food[d] || []).push({ id: uid(), meal: $('#p-meal').value, fid: f.id, name: f.name, grams: g, qty: label ? label + ' (' + g + ' g)' : '', kcal: f.kcal * k, p: (f.p || 0) * k, c: (f.c || 0) * k, g: (f.g || 0) * k });
+      (S.food[d] = S.food[d] || []).push({ id: uid(), meal: groupVal($('#sheet'), 'meal') || meal, fid: f.id, name: f.name, grams: g, qty: label ? label + ' (' + g + ' g)' : '', kcal: f.kcal * k, p: (f.p || 0) * k, c: (f.c || 0) * k, g: (f.g || 0) * k });
       if (f.id.charAt(0) === 'w' && !S.custom.some((x) => x.id === f.id)) S.custom.push({ id: f.id, name: f.name, kcal: f.kcal, p: f.p, c: f.c, g: f.g });
       S.recent = [f.id].concat(S.recent.filter((x) => x !== f.id)).slice(0, 15);
       save(); closeSheet(); render(); toast(round(f.kcal * k) + ' kcal adicionadas.');
@@ -619,9 +718,9 @@ function portionForm(f, meal) {
 function customFoodForm(meal, name) {
   openSheet('<h2>Criar alimento</h2><p class="small muted" style="margin:-6px 0 14px">Use os valores da embalagem, sempre por 100 g.</p>' +
     '<label class="field"><span>Nome</span><input class="input" id="cf-n" value="' + esc(name || '') + '"></label>' +
-    '<label class="field"><span>Calorias em 100 g</span><input class="input" id="cf-k" type="number" inputmode="decimal"></label>' +
-    '<div class="two"><label class="field"><span>Proteína (g)</span><input class="input" id="cf-p" type="number" inputmode="decimal"></label><label class="field"><span>Carboidrato (g)</span><input class="input" id="cf-c" type="number" inputmode="decimal"></label></div>' +
-    '<label class="field"><span>Gordura (g)</span><input class="input" id="cf-g" type="number" inputmode="decimal"></label>' +
+    '<label class="field"><span>Calorias em 100 g</span>' + numInput('cf-k', '', '0', true) + '</label>' +
+    '<div class="two"><label class="field"><span>Proteína (g)</span>' + numInput('cf-p', '', '0', true) + '</label><label class="field"><span>Carboidrato (g)</span>' + numInput('cf-c', '', '0', true) + '</label></div>' +
+    '<label class="field"><span>Gordura (g)</span>' + numInput('cf-g', '', '0', true) + '</label>' +
     '<button class="btn block" id="cf-save">Salvar e escolher quantidade</button>');
   $('#cf-save').onclick = () => {
     const n = $('#cf-n').value.trim(), k = num($('#cf-k').value);
@@ -663,30 +762,57 @@ function webSearch(q, meal) {
    INÍCIO
    ====================================================== */
 function greeting() { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; }
+function medWidget(med) {
+  if (!med) {
+    return '<div class="widget w-med"><div class="w-head"><span>' + ico('pill', 18) + 'Próximo remédio</span></div>' +
+      '<div class="row" style="margin-top:6px"><div class="grow"><div class="w-big" style="font-size:22px">' + (S.meds.length ? 'Sem dose registrada' : 'Nenhum remédio') + '</div>' +
+      '<div class="w-sub">' + (S.meds.length ? 'Registre a última dose para eu calcular a próxima.' : 'Cadastre um remédio e eu aviso a próxima dose.') + '</div></div>' +
+      '<button class="round" data-tab="remedios" aria-label="Abrir remédios">' + ico(S.meds.length ? 'right' : 'plus', 24) + '</button></div></div>';
+  }
+  const n = nextDose(med), now = new Date(), dd = daysBetween(ymd(now), ymd(n));
+  let big, unit = '';
+  if (n < now) big = 'Atrasado';
+  else if (dd === 0) { big = 'Hoje'; unit = 'às ' + fmtTime(n); }
+  else if (dd === 1) { big = 'Amanhã'; unit = 'às ' + fmtTime(n); }
+  else { big = String(dd); unit = 'dias'; }
+  return '<div class="widget w-med' + (n < now ? ' late' : '') + '"><div class="w-head"><span>' + ico('pill', 18) + 'Próximo remédio</span><button class="w-link" data-tab="remedios">ver todos</button></div>' +
+    '<div class="row" style="margin-top:4px"><div class="grow"><div class="w-big">' + esc(big) + (unit ? ' <small>' + esc(unit) + '</small>' : '') + '</div>' +
+    '<div class="w-sub"><b>' + esc(med.name) + '</b> · ' + (n < now ? 'era ' + fmtShort(n) + ' às ' + fmtTime(n) : fmtShort(n)) + '</div></div>' +
+    '<button class="round" data-act="dose" data-id="' + esc(med.id) + '" aria-label="Registrar dose">' + ico('check', 26) + '</button></div></div>';
+}
 function renderHome() {
   const name = S.profile.name.trim();
   const med = medsSorted().find((m) => nextDose(m));
   const st = cycleStats(), c = calc(), t = totals(today());
-  let msg = 'Que bom te ver por aqui. Vamos cuidar de você hoje?', mood = 'feliz', prop = 'coracao';
+  let title = 'Oi!', msg = 'Que bom te ver por aqui. Vamos cuidar de você hoje?', mood = 'feliz', prop = 'coracao';
   if (med) {
     const n = nextDose(med), w = whenText(n);
-    if (w.cls === 'late') { msg = 'Miau! A dose de ' + med.name + (w.text.indexOf('era') === 0 ? ' ' : ' está ') + w.text + '. Já tomou?'; mood = 'alerta'; prop = 'pilula'; }
+    if (w.cls === 'late') { title = 'Atenção'; msg = 'A dose de ' + med.name + (w.text.indexOf('era') === 0 ? ' ' : ' está ') + w.text + '. Já tomou? Miau!'; mood = 'alerta'; prop = 'pilula'; }
     else if (w.label === 'Hoje' || w.label === 'Amanhã') { msg = med.name + ': a próxima dose é ' + w.text + '.'; prop = 'pilula'; }
   }
-  if (!S.meds.length && !c.ready) msg = 'Oi! Eu sou a Jabu. Comece pelo seu perfil e pelos seus remédios.';
-  const n = med && nextDose(med), w = n && whenText(n);
+  if (!S.meds.length && !c.ready) msg = 'Comece pelo seu perfil e pelos seus remédios. Eu cuido dos lembretes, miau!';
+  // ciclo
+  let cycBig = '–', cycSub = 'Toque para registrar', cycPct = 0;
+  if (st.inPeriod) { const s = st.starts[st.starts.length - 1]; cycBig = 'Dia ' + (daysBetween(s, today()) + 1); cycSub = 'da menstruação'; cycPct = 0.05; }
+  else if (st.last) {
+    const cd = daysBetween(st.last, today()) + 1, left = daysBetween(today(), st.next);
+    cycBig = 'Dia ' + cd; cycSub = left === 0 ? 'pode vir hoje' : 'próxima em ~' + left + (left === 1 ? ' dia' : ' dias');
+    cycPct = Math.min(1, cd / st.avg);
+  }
+  const left = c.goal ? round(c.goal - t.kcal) : null;
   return '<div class="top"><div><span class="pill-title">Jabu Saúde</span><h1>' + greeting() + (name ? ', ' + esc(name) : '') + '</h1><div class="sub">' + DIAS[new Date().getDay()].replace(/^./, (x) => x.toUpperCase()) + ', ' + new Date().getDate() + ' de ' + MESES[new Date().getMonth()] + '</div></div></div>' +
     '<div id="home-update"></div>' +
-    '<div class="card hero peach"><div class="bubble"><b>' + (w && w.cls === 'late' ? 'Atenção' : 'Oi!') + '</b><p class="small">' + esc(msg) + '</p></div>' + jabu({ mood: mood, prop: prop }) + '</div>' +
-    '<div class="section-title"><h3>Próximo remédio</h3><button class="link" data-tab="remedios">ver todos</button></div>' +
-    (med ? medCard(med, true) : '<div class="card row"><div class="med-ico" style="background:var(--primary-soft);color:var(--primary)">' + ico('pill', 24) + '</div><div class="grow small">' + (S.meds.length ? 'Registre a última dose dos seus remédios.' : 'Nenhum remédio cadastrado.') + '</div><button class="btn sm" data-tab="remedios">Abrir</button></div>') +
-    '<div class="section-title"><h3>Calorias hoje</h3><button class="link" data-tab="comida">diário</button></div>' +
-    '<button class="card row" style="width:100%;text-align:left" data-tab="comida">' + ring(t.kcal, c.goal, 92) + '<div class="grow"><p class="small">' + statusLine(t, c.goal) + '</p><p class="tiny muted" style="margin-top:6px">Toque para registrar o que comeu.</p></div></button>' +
-    '<div class="section-title"><h3>Ciclo</h3><button class="link" data-tab="ciclo">calendário</button></div>' +
-    '<button class="card row" style="width:100%;text-align:left" data-tab="ciclo"><div class="med-ico" style="background:var(--secondary-soft);color:var(--secondary)">' + ico('drop', 24) + '</div><div class="grow"><div class="t" style="font-weight:600">' +
-    (st.inPeriod ? 'Você está menstruada' : st.last ? 'Dia ' + (daysBetween(st.last, today()) + 1) + ' do ciclo' : 'Registre sua menstruação') + '</div><div class="small muted">' +
-    (st.next && !st.inPeriod ? 'Previsão: ' + fmtShort(parseYmd(st.next)) : 'Toque para abrir o calendário') + '</div></div>' + ico('right', 18) + '</button>' +
-    (!c.ready ? '<div class="card soft row" style="margin-top:4px">' + ico('scale') + '<div class="grow small">Complete seu perfil para eu calcular sua meta de calorias.</div><button class="btn sm" data-tab="perfil">Completar</button></div>' : '');
+    '<div class="card hero peach"><div class="bubble"><b>' + esc(title) + '</b><p class="small">' + esc(msg) + '</p></div>' + jabu({ mood: mood, prop: prop }) + '</div>' +
+    medWidget(med) +
+    '<div class="w-grid">' +
+    '<button class="widget w-cal" data-tab="comida"><div class="w-head"><span>' + ico('bowl', 18) + 'Calorias</span></div>' + ring(t.kcal, c.goal, 104) +
+    '<div class="w-foot">' + (left == null ? 'Complete o perfil' : left >= 0 ? 'Faltam <b>' + left + '</b> kcal' : '<span class="over">Passou <b>' + (-left) + '</b> kcal</span>') + '</div></button>' +
+    '<button class="widget w-cyc" data-tab="ciclo"><div class="w-head"><span>' + ico('drop', 18) + 'Ciclo</span></div>' +
+    '<div class="w-big" style="margin-top:14px">' + esc(cycBig) + '</div><div class="w-sub">' + esc(cycSub) + '</div>' +
+    '<div class="cyc-bar"><i style="left:' + (cycPct * 100).toFixed(0) + '%"></i></div>' +
+    '<div class="w-foot">' + (st.next && !st.inPeriod ? 'Previsão: ' + fmtShort(parseYmd(st.next)) : st.inPeriod ? 'Cuide-se hoje' : 'Abrir calendário') + '</div></button>' +
+    '</div>' +
+    (!c.ready ? '<button class="widget w-tip" data-tab="perfil">' + ico('scale') + '<span class="grow">Complete seu perfil para eu calcular sua meta de calorias.</span>' + ico('right', 18) + '</button>' : '');
 }
 
 /* ======================================================
@@ -747,17 +873,122 @@ function refreshUpdateUi() {
   if (h) h.innerHTML = (['available', 'downloading', 'installing', 'needperm'].indexOf(upd.state) >= 0) ? '<div class="card update">' + updateBlock() + '</div>' : '';
 }
 
+/* ======================================================
+   PRIMEIRA VEZ: passo a passo
+   ====================================================== */
+const ONB = ['welcome', 'name', 'birth', 'body', 'sex', 'activity', 'pace', 'result', 'done'];
+let onb = null;
+if (!S.meta.onboarded) {
+  if (S.profile.birth && S.profile.height && S.weights.length) { S.meta.onboarded = true; save(); }
+  else onb = 0;
+}
+function renderOnb() {
+  const step = ONB[onb], p = S.profile, total = ONB.length - 1;
+  const head = onb > 0 ? '<div class="onb-top"><button class="icon-btn" data-onb="back" aria-label="Voltar">' + ico('left') + '</button><div class="onb-prog"><i style="width:' + Math.round(onb / total * 100) + '%"></i></div>' +
+    (onb < ONB.length - 2 ? '<button class="link" data-onb="skip">Pular</button>' : '<span style="width:40px"></span>') + '</div>' : '';
+  const next = (label) => '<button class="btn block" data-onb="next">' + (label || 'Continuar') + '</button>';
+  let body = '';
+  switch (step) {
+    case 'welcome':
+      body = '<div class="onb-hero">' + jabu({ prop: 'coracao' }) + '</div><h1>Oi! Eu sou a Jabu, miau!</h1>' +
+        '<p class="onb-p">Vou te ajudar a lembrar dos remédios, acompanhar seu ciclo e cuidar da alimentação. Vamos configurar tudo em um minutinho?</p>' + next('Começar');
+      break;
+    case 'name':
+      body = '<h1>Como posso te chamar?</h1><p class="onb-p">É assim que eu vou te cumprimentar.</p>' +
+        '<input class="input big-input" id="o-name" value="' + esc(p.name) + '" placeholder="Seu nome" autocomplete="off">' + next();
+      break;
+    case 'birth':
+      body = '<h1>Quando é seu aniversário?</h1><p class="onb-p">Uso sua idade para calcular a meta de calorias. É só digitar os números.</p>' +
+        dateInput('o-birth', p.birth, ' style="font-size:22px;text-align:center;letter-spacing:2px"') + next();
+      break;
+    case 'body':
+      body = '<h1>Sua altura e seu peso</h1><p class="onb-p">Com isso eu calculo quanto seu corpo gasta por dia.</p>' +
+        '<div class="two"><label class="field"><span>Altura (cm)</span>' + numInput('o-h', p.height, '163') + '</label>' +
+        '<label class="field"><span>Peso (kg)</span>' + numInput('o-w', currentWeight() || '', '68,5', true) + '</label></div>' + next();
+      break;
+    case 'sex':
+      body = '<h1>Qual fórmula usar na conta?</h1><p class="onb-p">O gasto de energia é calculado de um jeito um pouco diferente para corpos femininos e masculinos.</p>' +
+        choice('sex', [['f', 'Feminina', 'Para corpo feminino'], ['m', 'Masculina', 'Para corpo masculino']], p.sex, 'opts') + next();
+      break;
+    case 'activity':
+      body = '<h1>Quanto você se exercita?</h1><p class="onb-p">Pense numa semana comum.</p>' + choice('activity', ACTIVITY, p.activity, 'opts') + next();
+      break;
+    case 'pace':
+      body = '<h1>Em que ritmo quer emagrecer?</h1><p class="onb-p">Ritmos mais calmos costumam ser mais fáceis de manter.</p>' + choice('pace', PACE, p.pace, 'opts') + next();
+      break;
+    case 'result': {
+      const c = calc();
+      body = c.ready
+        ? '<div class="onb-hero small">' + jabu({ prop: 'tigela' }) + '</div><p class="onb-p" style="margin:0">Sua meta diária</p><div class="onb-goal">' + c.goal + ' <small>kcal</small></div>' +
+          '<div class="stats" style="margin-top:14px"><div><span>Em repouso</span><b>' + c.bmr + '<small> kcal</small></b></div><div><span>Gasto no dia</span><b>' + c.tdee + '<small> kcal</small></b></div></div>' +
+          (c.note ? '<p class="alert">' + esc(c.note) + '</p>' : '') +
+          '<p class="note" style="margin:0 0 18px">É uma estimativa pela fórmula de Mifflin-St Jeor e não substitui orientação médica ou de nutricionista. Você pode mudar tudo depois no Perfil.</p>' + next()
+        : '<div class="onb-hero small">' + jabu({ mood: 'sono' }) + '</div><h1>Sem pressa</h1><p class="onb-p">Faltaram alguns dados para calcular a meta. Você pode completar quando quiser, na aba Perfil.</p>' + next();
+      break;
+    }
+    case 'done':
+      body = '<div class="onb-hero">' + jabu({ prop: 'pilula' }) + '</div><h1>Tudo pronto' + (p.name ? ', ' + esc(p.name) : '') + '!</h1>' +
+        '<p class="onb-p">Quer cadastrar um remédio agora? Eu aviso quando a próxima dose estiver chegando.</p>' +
+        '<button class="btn block" data-onb="med">Cadastrar um remédio</button><button class="btn block ghost" style="margin-top:10px" data-onb="finish">Ir para o início</button>';
+      break;
+  }
+  return '<div class="onb">' + head + '<div class="onb-body">' + body + '</div></div>';
+}
+function onbNext(skip) {
+  const step = ONB[onb], sc = $('#screen');
+  if (!skip) {
+    if (step === 'name') { S.profile.name = $('#o-name').value.trim(); }
+    if (step === 'birth') {
+      const v = $('#o-birth').value;
+      if (!fromBR(v) || ageFrom(fromBR(v)) === null) { toast('Digite a data assim: 20/05/1998.'); return; }
+      S.profile.birth = fromBR(v);
+    }
+    if (step === 'body') {
+      const h = num($('#o-h').value), w = num($('#o-w').value);
+      if (!(h > 80 && h < 250)) { toast('Confira a altura em centímetros, por exemplo 163.'); return; }
+      if (!(w > 20 && w < 400)) { toast('Confira o peso em quilos, por exemplo 68,5.'); return; }
+      S.profile.height = String(Math.round(h));
+      S.weights = S.weights.filter((x) => x.d !== today());
+      S.weights.push({ id: uid(), d: today(), kg: Math.round(w * 10) / 10 });
+    }
+    ['sex', 'activity', 'pace'].forEach((g) => { if (step === g) { const v = groupVal(sc, g); if (v) S.profile[g] = v; } });
+    save();
+  }
+  onb = Math.min(onb + 1, ONB.length - 1);
+  render(); window.scrollTo(0, 0);
+  const f = $('.onb-body .input'); if (f && !f.value) setTimeout(() => f.focus(), 250);
+}
+function onbFinish(openMed) {
+  S.meta.onboarded = true; save(); onb = null;
+  askNotifOnce();
+  if (openMed) { tab = 'remedios'; render(); medForm(null); } else go('inicio');
+}
+document.addEventListener('click', (e) => {
+  if (onb === null || !e.target.closest('.onb')) return;
+  if (pickChoice(e)) return;
+  const b = e.target.closest('[data-onb]'); if (!b) return;
+  const a = b.dataset.onb;
+  if (a === 'next') onbNext(false);
+  else if (a === 'skip') onbNext(true);
+  else if (a === 'back') { onb = Math.max(0, onb - 1); render(); }
+  else if (a === 'med') onbFinish(true);
+  else if (a === 'finish') onbFinish(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (onb !== null && e.key === 'Enter' && e.target.closest && e.target.closest('.onb')) { e.preventDefault(); onbNext(false); }
+});
+
 /* ---------- eventos ---------- */
 document.addEventListener('click', (e) => {
   if (e.target.closest('#sheet-bg')) { closeSheet(); return; }
-  if (e.target.closest('#sheet')) return; // cada janela trata os próprios cliques
+  if (e.target.closest('#sheet') || e.target.closest('.onb')) return; // cada janela trata os próprios cliques
   const t = e.target.closest('[data-tab]'); if (t) { go(t.dataset.tab); return; }
   const day = e.target.closest('[data-day]'); if (day) { dayForm(day.dataset.day); return; }
   const fdel = e.target.closest('[data-fdel]');
   if (fdel) { const d = view.foodDay; S.food[d] = dayItems(d).filter((x) => x.id !== fdel.dataset.fdel); save(); render(); return; }
   const wdel = e.target.closest('[data-wdel]');
   if (wdel) { S.weights = S.weights.filter((w) => w.id !== wdel.dataset.wdel); save(); render(); return; }
-  const sx = e.target.closest('[data-sex]'); if (sx) { S.profile.sex = sx.dataset.sex; save(); render(); return; }
+  if (e.target.closest('#prof-form')) { const ch = pickChoice(e); if (ch) { setProfile(ch.group, ch.val); return; } }
   const a = e.target.closest('[data-act]'); if (!a) return;
   const med = () => S.meds.find((m) => m.id === a.dataset.id);
   switch (a.dataset.act) {
@@ -782,9 +1013,8 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('change', (e) => {
   const k = e.target.dataset && e.target.dataset.p;
-  if (!k) return;
-  S.profile[k] = e.target.value.trim(); save();
-  if (k !== 'name') render();
+  if (!k || e.target.closest('#sheet') || e.target.closest('.onb')) return;
+  setProfile(k, e.target.value);
 });
 window.appResume = function () {
   if (upd.state === 'needperm' && NATIVE && window.Android.canInstall()) startUpdate();

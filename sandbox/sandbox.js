@@ -17,11 +17,11 @@
     cancelAll: function () { reminders = {}; },
     notificationsAllowed: function () { return true; },
     askNotifications: function () {},
-    testNotification: function () { banner('Miau! Teste do lembrete', 'Assim seus lembretes de remédio vão aparecer.'); },
+    testNotification: function () { banner('Teste do lembrete, miau!', 'Assim seus lembretes de remédio vão aparecer.'); },
     share: function () { banner('Prévia', 'No celular, aqui abre o menu de compartilhar com a cópia dos dados.'); },
-    versionCode: function () { return 2; },
-    versionName: function () { return '1.1 (prévia)'; },
-    checkUpdate: function () { setTimeout(function () { window.onUpdateInfo('{"versionCode":2,"versionName":"1.1","apk":""}'); }, 300); },
+    versionCode: function () { return 3; },
+    versionName: function () { return '1.2 (prévia)'; },
+    checkUpdate: function () { setTimeout(function () { window.onUpdateInfo('{"versionCode":3,"versionName":"1.2","apk":""}'); }, 300); },
     canInstall: function () { return true; },
     openInstallPermission: function () {},
     installUpdate: function () {},
@@ -48,11 +48,11 @@
         profile: { name: 'Gabi', sex: 'f', birth: '1998-05-20', height: '163', activity: '1.375', pace: '500', manualGoal: '' },
         weights: [{ id: 'w1', d: ymd(ago(30)), kg: 72.4 }, { id: 'w2', d: ymd(ago(15)), kg: 71.8 }, { id: 'w3', d: ymd(ago(1)), kg: 71.2 }],
         meds: [
-          { id: 'm1', name: 'Anticoncepcional injetável', dose: '1 injeção', every: 3, unit: 'meses', remindBefore: true, color: '#F9876F', history: [new Date(ago(78).setHours(14, 30, 0, 0)).toISOString()] },
+          { id: 'm1', name: 'Injeção trimestral', dose: '1 injeção', every: 3, unit: 'meses', remindBefore: true, color: '#F9876F', history: [new Date(ago(78).setHours(14, 30, 0, 0)).toISOString()] },
           { id: 'm2', name: 'Vitamina D', dose: '1 cápsula', every: 1, unit: 'dias', remindBefore: false, color: '#7FBF8E', history: [new Date(ago(1).setHours(8, 0, 0, 0)).toISOString()] }
         ],
         periodDays: {}, symptoms: {}, food: {}, custom: [], recent: ['t488', 't3', 't561'],
-        meta: { lastUpdateCheck: Date.now(), notifAsked: true }
+        meta: { lastUpdateCheck: Date.now(), notifAsked: true, onboarded: true }
       };
       [62, 61, 60, 59, 33, 32, 31, 30, 29, 4, 3, 2].forEach(function (n) { S.periodDays[ymd(ago(n))] = 'medio'; });
       S.symptoms[ymd(ago(3))] = { s: ['colica', 'cansaco'], humor: 'sensivel', nota: '' };
