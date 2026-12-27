@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- /home/user/app-saude/res/values/styles.xml -->
+<resources>
+    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/fundo</item>
+        <item name="android:statusBarColor">@color/fundo</item>
+        <item name="android:navigationBarColor">@color/fundo</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:colorAccent">@color/pessego</item>
+    </style>
+    <color name="fundo">#FFF8F4</color>
+    <color name="pessego">#F9876F</color>
+    <color name="icone_fundo">#FFECE2</color>
+</resources>
