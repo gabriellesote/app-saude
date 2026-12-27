@@ -1,6 +1,6 @@
 {
-  "versionCode": 5,
-  "versionName": "1.4",
+  "versionCode": 6,
+  "versionName": "1.5",
   "apk": "https://raw.githubusercontent.com/gabriellesote/app-saude/main/atualizacao/jabu-saude.apk",
-  "notes": "Sem mascote, gráfico do peso, gráfico de calorias dos últimos 7 dias, paletas de cores no Perfil e menu em nova ordem."
+  "notes": "Perfil novo em forma de ficha, com água e calorias por dia, peso meta e suas metas. As configurações agora ficam numa tela separada."
 }

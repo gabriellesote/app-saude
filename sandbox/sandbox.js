@@ -19,10 +19,10 @@
     askNotifications: function () {},
     testNotification: function () { banner('Teste do lembrete', 'Assim seus lembretes de remédio vão aparecer.'); },
     share: function () { banner('Prévia', 'No celular, aqui abre o menu de compartilhar com a cópia dos dados.'); },
-    versionCode: function () { return 5; },
-    versionName: function () { return '1.4 (prévia)'; },
+    versionCode: function () { return 6; },
+    versionName: function () { return '1.5 (prévia)'; },
     // na prévia, finge que existe uma versão nova para mostrar o aviso
-    checkUpdate: function () { setTimeout(function () { window.onUpdateInfo(JSON.stringify({ versionCode: 6, versionName: '1.5 (exemplo)', apk: 'https://raw.githubusercontent.com/gabriellesote/app-saude/main/atualizacao/jabu-saude.apk', notes: 'Exemplo do aviso de versão nova. Na prévia nada é instalado.' })); }, 300); },
+    checkUpdate: function () { setTimeout(function () { window.onUpdateInfo(JSON.stringify({ versionCode: 7, versionName: '1.6 (exemplo)', apk: 'https://raw.githubusercontent.com/gabriellesote/app-saude/main/atualizacao/jabu-saude.apk', notes: 'Exemplo do aviso de versão nova. Na prévia nada é instalado.' })); }, 300); },
     canInstall: function () { return true; },
     openInstallPermission: function () {},
     installUpdate: function () {
@@ -53,7 +53,8 @@
       var ymd = function (x) { return x.getFullYear() + '-' + pad(x.getMonth() + 1) + '-' + pad(x.getDate()); };
       var ago = function (n) { var x = new Date(d); x.setDate(x.getDate() - n); return x; };
       var S = {
-        profile: { name: 'Gabi', sex: 'f', birth: '1998-05-20', height: '163', activity: '1.375', pace: '500', manualGoal: '' },
+        profile: { name: 'Gabi', sex: 'f', birth: '1998-05-20', height: '163', activity: '1.375', pace: '500', manualGoal: '', targetWeight: '64', palette: 'pessego' },
+        goals: [{ id: 'g1', text: 'Beber 2,5 L de água por dia', done: false }, { id: 'g2', text: 'Caminhar 3 vezes por semana', done: true }],
         weights: [{ id: 'w1', d: ymd(ago(30)), kg: 72.4 }, { id: 'w2', d: ymd(ago(15)), kg: 71.8 }, { id: 'w3', d: ymd(ago(1)), kg: 71.2 }],
         meds: [
           { id: 'm1', name: 'Injeção trimestral', dose: '1 injeção', every: 3, unit: 'meses', remindBefore: true, color: '#F9876F', history: [new Date(ago(78).setHours(14, 30, 0, 0)).toISOString()] },

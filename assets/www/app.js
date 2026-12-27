@@ -65,8 +65,8 @@ function toast(msg) {
 /* ---------- dados ---------- */
 const KEY = 'jabu.v1';
 const blank = () => ({
-  profile: { name: '', sex: 'f', birth: '', height: '', activity: '1.375', pace: '500', manualGoal: '', palette: 'pessego' },
-  weights: [], meds: [], periodDays: {}, symptoms: {}, food: {}, custom: [], recent: [],
+  profile: { name: '', sex: 'f', birth: '', height: '', activity: '1.375', pace: '500', manualGoal: '', palette: 'pessego', targetWeight: '' },
+  weights: [], goals: [], meds: [], periodDays: {}, symptoms: {}, food: {}, custom: [], recent: [],
   meta: { lastUpdateCheck: 0 }
 });
 let S = blank();
@@ -114,6 +114,8 @@ const I = {
   list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
   heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
   refresh: '<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5"/>',
+  gear: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/>',
+  ruler: '<rect x="3" y="8" width="18" height="8" rx="2"/><path d="M7 8v3M11 8v4M15 8v3M19 8v2"/>',
   scale: '<rect x="3" y="4" width="18" height="16" rx="4"/><path d="M8.5 10a5 5 0 0 1 7 0l-2.5 2.5"/>'
 };
 const badge = (n, tone) => '<div class="badge' + (tone ? ' ' + tone : '') + '">' + ico(n, 30) + '</div>';
@@ -131,7 +133,7 @@ function renderTabs() {
   $('#tabs').innerHTML = TABS.map(([id, label, ic]) =>
     '<button data-tab="' + id + '" class="' + (tab === id ? 'on' : '') + '" aria-current="' + (tab === id) + '">' + ico(ic, 24) + label + '</button>').join('');
 }
-function go(t) { tab = t; render(); window.scrollTo(0, 0); }
+function go(t) { tab = t; view.settings = false; render(); window.scrollTo(0, 0); }
 function render() {
   if (onb !== null) { $('#tabs').hidden = true; $('#screen').innerHTML = renderOnb(); return; }
   $('#tabs').hidden = false;
@@ -157,6 +159,7 @@ function closeSheet() {
 window.appBack = function () {
   if (closeSheet()) return true;
   if (onb !== null) { if (onb > 0) { onb--; render(); return true; } return false; }
+  if (view.settings) { view.settings = false; render(); return true; }
   if (tab !== 'inicio') { go('inicio'); return true; }
   return false;
 };
@@ -485,57 +488,119 @@ function calc() {
   return { ready: true, bmr: round(bmr), tdee: round(tdee), bmi: bmi, age: age, kg: kg, auto: goal, goal: manual || goal, manual: !!manual, note: note };
 }
 
-function profileSummary() {
-  const c = calc();
-  return '<div class="card hero peach"><div class="bubble"><b>' + (c.goal ? c.goal + ' kcal por dia' : 'Sua meta aparece aqui') + '</b><p class="small">' +
-    (c.ready ? (c.manual ? 'Meta escolhida por você. A calculada seria ' + c.auto + ' kcal.' : 'Estimativa para emagrecer com segurança.') : 'Preencha nascimento, altura e peso para eu calcular.') + '</p></div>' + badge('heart') + '</div>' +
-    (c.ready ? '<div class="stats">' +
-      '<div><span>Idade</span><b>' + c.age + '</b></div>' +
-      '<div><span>IMC</span><b>' + c.bmi.toFixed(1).replace('.', ',') + '</b></div>' +
-      '<div><span>Em repouso</span><b>' + c.bmr + '<small> kcal</small></b></div>' +
-      '<div><span>Gasto no dia</span><b>' + c.tdee + '<small> kcal</small></b></div></div>' +
-      (c.note ? '<p class="alert">' + esc(c.note) + '</p>' : '') +
-      '<p class="note" style="margin:0 4px 6px">Cálculo pela fórmula de Mifflin-St Jeor. É uma estimativa e não substitui orientação médica ou de nutricionista.</p>' : '');
+/* ---------- Perfil: ficha de personagem ---------- */
+const waterLiters = (kg) => kg ? Math.round(kg * 0.035 * 10) / 10 : null; // estimativa comum: 35 ml por kg
+function firstWeight() { const w = S.weights.slice().sort((a, b) => a.d < b.d ? -1 : 1); return w.length ? w[0] : null; }
+function initials(name) {
+  const p = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!p.length) return '';
+  return (p[0][0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase();
 }
-
+function stat(icon, label, value, unit, sub) {
+  return '<div class="stat">' + ico(icon, 20) + '<span>' + esc(label) + '</span><b>' + (value == null || value === '' ? '–' : esc(value) + (unit ? '<small> ' + esc(unit) + '</small>' : '')) + '</b>' + (sub ? '<em>' + esc(sub) + '</em>' : '') + '</div>';
+}
 function renderProfile() {
-  const p = S.profile;
+  if (view.settings) return renderSettings();
+  const p = S.profile, c = calc(), kg = currentWeight(), age = ageFrom(p.birth), cm = num(p.height);
   const ws = S.weights.slice().sort((a, b) => a.d < b.d ? -1 : 1);
-  return '<div class="top"><div><h1>Perfil</h1><div class="sub">Seus dados e a meta do dia</div></div></div>' +
-    '<div id="prof-sum">' + profileSummary() + '</div>' +
-    '<div class="section-title"><h3>Seus dados</h3></div><div class="card form" id="prof-form">' +
-    '<label class="field"><span>Como posso te chamar?</span><input class="input" data-p="name" value="' + esc(p.name) + '" placeholder="Seu nome" autocomplete="off"></label>' +
-    '<div class="two"><label class="field"><span>Nascimento</span>' + dateInput('p-birth', p.birth, ' data-p="birth"') + '</label>' +
-    '<label class="field"><span>Altura (cm)</span>' + numInput('p-height', p.height, '163', false, ' data-p="height"') + '</label></div>' +
-    '<div class="field"><span>Para a conta das calorias, usar a fórmula</span>' + choice('sex', [['f', 'Feminina'], ['m', 'Masculina']], p.sex, 'seg') + '</div>' +
-    '<div class="field"><span>Atividade física</span>' + choice('activity', ACTIVITY, p.activity, 'opts') + '</div>' +
-    '<div class="field"><span>Ritmo para emagrecer</span>' + choice('pace', PACE, p.pace, 'opts') + '</div>' +
-    '<label class="field" style="margin-bottom:0"><span>Meta escolhida por você (opcional, kcal)</span>' + numInput('p-goal', p.manualGoal, 'Vazio usa a meta calculada', false, ' data-p="manualGoal"') + '</label></div>' +
-    '<div class="section-title"><h3>Peso</h3><button class="link" data-act="weight-add">+ Registrar peso</button></div><div class="card" id="w-card">' +
+  const act = (ACTIVITY.find((a) => a[0] === p.activity) || ACTIVITY[1])[1];
+  const pace = (PACE.find((a) => a[0] === p.pace) || PACE[1]);
+  const water = waterLiters(kg);
+  // peso meta
+  const target = num(p.targetWeight), start = firstWeight();
+  let goalBlock = '';
+  if (target && kg) {
+    const from = start ? start.kg : kg, total = from - target, done = from - kg;
+    const pct = total > 0 ? Math.max(0, Math.min(1, done / total)) : (kg <= target ? 1 : 0);
+    const left = Math.round((kg - target) * 10) / 10;
+    goalBlock = '<div class="goal-main"><div class="row between"><b>Peso meta: ' + fmtKg(target) + ' kg</b><span class="small muted">' + (left > 0 ? 'faltam ' + fmtKg(left) + ' kg' : 'meta alcançada') + '</span></div>' +
+      '<div class="bar" style="margin:10px 0 6px"><i style="width:' + Math.round(pct * 100) + '%"></i></div>' +
+      '<div class="row between tiny muted"><span>início ' + fmtKg(from) + ' kg</span><span>agora ' + fmtKg(kg) + ' kg</span></div></div>';
+  } else {
+    goalBlock = '<button class="goal-main add" data-act="profile-edit">' + ico('plus', 18) + 'Definir um peso meta</button>';
+  }
+  const goals = S.goals || [];
+  return '<div class="top"><div><h1>Perfil</h1><div class="sub">Sua ficha</div></div><button class="icon-btn" data-act="settings" aria-label="Configurações">' + ico('gear', 22) + '</button></div>' +
+    '<div class="hero-card"><div class="avatar">' + (initials(p.name) ? esc(initials(p.name)) : ico('user', 34)) + '</div>' +
+    '<div class="grow"><h2>' + esc(p.name || 'Seu nome') + '</h2><div class="tags"><span>' + esc(c.ready && c.bmi < 18.5 ? 'Manter o peso' : 'Emagrecer') + '</span><span>Atividade ' + esc(act.toLowerCase()) + '</span></div></div>' +
+    '<button class="edit-btn" data-act="profile-edit" aria-label="Editar dados">' + ico('edit', 18) + '</button></div>' +
+    '<div class="stat-grid">' +
+    stat('user', 'Idade', age, age === 1 ? 'ano' : 'anos') +
+    stat('ruler', 'Altura', cm ? (cm / 100).toFixed(2).replace('.', ',') : null, 'm') +
+    stat('scale', 'Peso', kg ? fmtKg(kg) : null, 'kg') +
+    stat('drop', 'Água por dia', water ? String(water).replace('.', ',') : null, 'litros') +
+    stat('bowl', 'Calorias por dia', c.goal ? fmtInt(c.goal) : null, 'kcal', c.manual ? 'meta sua' : c.ready ? 'para emagrecer' : '') +
+    stat('heart', 'IMC', c.ready ? c.bmi.toFixed(1).replace('.', ',') : null, '') +
+    '</div>' +
+    (!c.ready ? '<button class="widget w-tip" data-act="profile-edit">' + ico('edit') + '<span class="grow">Complete nascimento, altura e peso para ver sua ficha completa.</span>' + ico('right', 18) + '</button>' : '') +
+    (c.note ? '<p class="alert">' + esc(c.note) + '</p>' : '') +
+    '<div class="section-title"><h3>Metas e objetivos</h3><button class="link" data-act="goal-add">+ Nova meta</button></div><div class="card">' +
+    '<div class="objective">' + ico('heart', 20) + '<div><b>Objetivo: ' + esc(c.ready && c.bmi < 18.5 ? 'manter o peso' : 'emagrecer com saúde') + '</b><span>Ritmo ' + esc(pace[1].toLowerCase()) + ', ' + esc(pace[2].toLowerCase()) + '</span></div></div>' +
+    goalBlock +
+    (goals.length ? goals.map((g) => '<div class="goal' + (g.done ? ' done' : '') + '"><button class="check" data-goal="' + esc(g.id) + '" aria-label="Marcar meta">' + (g.done ? ico('check', 16) : '') + '</button><span class="grow">' + esc(g.text) + '</span><button class="icon-btn sm" data-goal-del="' + esc(g.id) + '" aria-label="Apagar meta">' + ico('trash', 16) + '</button></div>').join('')
+      : '<p class="small muted" style="margin-top:12px">Adicione metas suas, como "Beber ' + (water ? String(water).replace('.', ',') + ' L' : '2 L') + ' de água por dia" ou "Caminhar 3 vezes por semana".</p>') +
+    '</div>' +
+    '<div class="section-title"><h3>Evolução do peso</h3><button class="link" data-act="weight-add">+ Registrar peso</button></div><div class="card" id="w-card">' +
     (ws.length ? weightSection(ws) + '<div style="margin-top:10px">' + ws.slice(-5).reverse().map((w) => '<div class="list-item"><div class="grow"><div class="t">' + fmtKg(w.kg) + ' kg</div><div class="s">' + fmtDate(parseYmd(w.d)) + '</div></div><button class="icon-btn" data-wdel="' + esc(w.id) + '" aria-label="Apagar">' + ico('trash', 18) + '</button></div>').join('') + '</div>'
       : '<div class="empty">Nenhum peso registrado.<br><button class="btn sm" style="margin-top:10px" data-act="weight-add">Registrar peso</button></div>') + '</div>' +
+    '<p class="note" style="margin:14px 4px">Água e calorias são estimativas (água: 35 ml por kg; calorias: fórmula de Mifflin-St Jeor) e não substituem orientação médica ou de nutricionista.</p>';
+}
+
+function renderSettings() {
+  return '<div class="top"><div class="row" style="gap:10px"><button class="icon-btn" data-act="settings-back" aria-label="Voltar">' + ico('left') + '</button><div><h1>Configurações</h1></div></div></div>' +
     '<div class="section-title"><h3>Cores do app</h3></div><div class="card"><div class="palettes">' +
     Object.keys(PALETTES).map((k) => { const P = PALETTES[k]; return '<button type="button" class="pal' + (PAL === P ? ' on' : '') + '" data-pal="' + k + '"><span class="sw3"><i style="background:' + P.primary + '"></i><i style="background:' + P.secondary + '"></i><i style="background:' + P.soft + '"></i></span><b>' + esc(P.name) + '</b></button>'; }).join('') + '</div></div>' +
     '<div class="section-title"><h3>Lembretes</h3></div><div class="card">' + notifBlock() + '</div>' +
     '<div class="section-title"><h3>Atualizações</h3></div><div class="card" id="upd-card">' + updateBlock() + '</div>' +
     '<div class="section-title"><h3>Cópia de segurança</h3></div><div class="card"><p class="small muted" style="margin-bottom:12px">Seus registros ficam só neste celular. Guarde uma cópia de vez em quando (no WhatsApp, e-mail ou Drive).</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm soft" data-act="backup">Fazer cópia</button><button class="btn sm ghost" data-act="restore">Restaurar cópia</button></div></div>' +
-    '<p class="note" style="margin:14px 4px">Calorias dos alimentos: TACO, Tabela Brasileira de Composição de Alimentos, 4ª ed. (NEPA/UNICAMP, 2011). Medidas caseiras: IBGE, POF 2008-2009. </p>';
+    '<div class="section-title"><h3>Sobre</h3></div><div class="card"><p class="small muted">Calorias dos alimentos: TACO, Tabela Brasileira de Composição de Alimentos, 4ª ed. (NEPA/UNICAMP, 2011). Medidas caseiras: IBGE, POF 2008-2009. Busca online: Open Food Facts.</p></div>';
 }
 
-/* salva um campo do perfil sem redesenhar a tela (para não fechar o teclado) */
-function setProfile(k, v) {
-  if (k === 'birth') {
-    if (v && !fromBR(v)) { toast('Confira a data de nascimento (DD/MM/AAAA).'); return false; }
-    v = v ? fromBR(v) : '';
-    if (v && ageFrom(v) === null) { toast('Confira a data de nascimento.'); return false; }
-  }
-  if (k === 'height' && v && !(num(v) > 80 && num(v) < 250)) { toast('Confira a altura em centímetros, por exemplo 163.'); return false; }
-  if (k === 'manualGoal' && v && !(num(v) >= 800 && num(v) <= 6000)) { toast('A meta precisa ficar entre 800 e 6000 kcal.'); return false; }
-  S.profile[k] = String(v).trim(); save();
-  const sum = $('#prof-sum'); if (sum) sum.innerHTML = profileSummary();
-  return true;
+function profileForm() {
+  const p = S.profile;
+  openSheet('<h2>Seus dados</h2>' +
+    '<label class="field"><span>Como podemos te chamar?</span><input class="input" id="pf-name" value="' + esc(p.name) + '" placeholder="Seu nome" autocomplete="off"></label>' +
+    '<div class="two"><label class="field"><span>Nascimento</span>' + dateInput('pf-birth', p.birth) + '</label>' +
+    '<label class="field"><span>Altura (cm)</span>' + numInput('pf-height', p.height, '163') + '</label></div>' +
+    '<label class="field"><span>Peso meta (kg, opcional)</span>' + numInput('pf-target', p.targetWeight, 'Ex.: 62', true) + '</label>' +
+    '<div class="field"><span>Para a conta das calorias, usar a fórmula</span>' + choice('sex', [['f', 'Feminina'], ['m', 'Masculina']], p.sex, 'seg') + '</div>' +
+    '<div class="field"><span>Atividade física</span>' + choice('activity', ACTIVITY, p.activity, 'opts') + '</div>' +
+    '<div class="field"><span>Ritmo para emagrecer</span>' + choice('pace', PACE, p.pace, 'opts') + '</div>' +
+    '<label class="field"><span>Meta de calorias escolhida por você (opcional)</span>' + numInput('pf-goal', p.manualGoal, 'Vazio usa a meta calculada') + '</label>' +
+    '<p class="hint" style="margin:-6px 6px 16px">Para mudar o peso atual, use "Registrar peso" no Perfil.</p>' +
+    '<button class="btn block" id="pf-save">Salvar</button>');
+  $('#sheet').onclick = (e) => {
+    if (pickChoice(e)) return;
+    if (!e.target.closest('#pf-save')) return;
+    const sh = $('#sheet');
+    const birthTxt = $('#pf-birth').value.trim(), h = $('#pf-height').value.trim(), tg = $('#pf-target').value.trim(), mg = $('#pf-goal').value.trim();
+    const birth = birthTxt ? fromBR(birthTxt) : '';
+    if (birthTxt && (!birth || ageFrom(birth) === null)) { toast('Confira a data de nascimento (DD/MM/AAAA).'); return; }
+    if (h && !(num(h) > 80 && num(h) < 250)) { toast('Confira a altura em centímetros, por exemplo 163.'); return; }
+    if (tg && !(num(tg) > 30 && num(tg) < 300)) { toast('Confira o peso meta em quilos.'); return; }
+    if (mg && !(num(mg) >= 800 && num(mg) <= 6000)) { toast('A meta de calorias precisa ficar entre 800 e 6000.'); return; }
+    Object.assign(S.profile, {
+      name: $('#pf-name').value.trim(), birth: birth, height: h ? String(Math.round(num(h))) : '',
+      targetWeight: tg ? String(Math.round(num(tg) * 10) / 10) : '', manualGoal: mg ? String(Math.round(num(mg))) : '',
+      sex: groupVal(sh, 'sex') || p.sex, activity: groupVal(sh, 'activity') || p.activity, pace: groupVal(sh, 'pace') || p.pace
+    });
+    save(); closeSheet(); render(); toast('Dados salvos.');
+  };
 }
 
+function goalForm() {
+  const w = waterLiters(currentWeight());
+  const ideas = ['Beber ' + (w ? String(w).replace('.', ',') + ' L' : '2 L') + ' de água por dia', 'Caminhar 3 vezes por semana', 'Comer uma fruta por dia', 'Dormir 8 horas por noite'];
+  openSheet('<h2>Nova meta</h2><label class="field"><span>Qual é a meta?</span><input class="input" id="g-text" placeholder="Ex.: Caminhar 3 vezes por semana" autocomplete="off" maxlength="80"></label>' +
+    '<div class="field"><span>Ideias</span><div class="chips">' + ideas.map((t) => '<button type="button" class="chip" data-idea="' + esc(t) + '">' + esc(t) + '</button>').join('') + '</div></div>' +
+    '<button class="btn block" id="g-save">Adicionar meta</button>');
+  $('#sheet').onclick = (e) => {
+    const i = e.target.closest('[data-idea]'); if (i) { $('#g-text').value = i.dataset.idea; return; }
+    if (!e.target.closest('#g-save')) return;
+    const t = $('#g-text').value.trim(); if (!t) { toast('Escreva a meta.'); return; }
+    S.goals = (S.goals || []).concat([{ id: uid(), text: t, done: false }]); save(); closeSheet(); render(); toast('Meta adicionada.');
+  };
+}
 
 function notifBlock() {
   if (!NATIVE) return '<p class="small muted">Os lembretes funcionam no app instalado no celular.</p>';
@@ -1000,7 +1065,8 @@ function renderOnb() {
     case 'body':
       body = '<h1>Sua altura e seu peso</h1><p class="onb-p">Com isso eu calculo quanto seu corpo gasta por dia.</p>' +
         '<div class="two"><label class="field"><span>Altura (cm)</span>' + numInput('o-h', p.height, '163') + '</label>' +
-        '<label class="field"><span>Peso (kg)</span>' + numInput('o-w', currentWeight() || '', '68,5', true) + '</label></div>' + next();
+        '<label class="field"><span>Peso (kg)</span>' + numInput('o-w', currentWeight() || '', '68,5', true) + '</label></div>' +
+        '<label class="field"><span>Peso que você quer alcançar (opcional)</span>' + numInput('o-t', p.targetWeight, 'Ex.: 62', true) + '</label>' + next();
       break;
     case 'sex':
       body = '<h1>Qual fórmula usar na conta?</h1><p class="onb-p">O gasto de energia é calculado de um jeito um pouco diferente para corpos femininos e masculinos.</p>' +
@@ -1043,6 +1109,9 @@ function onbNext(skip) {
       const h = num($('#o-h').value), w = num($('#o-w').value);
       if (!(h > 80 && h < 250)) { toast('Confira a altura em centímetros, por exemplo 163.'); return; }
       if (!(w > 20 && w < 400)) { toast('Confira o peso em quilos, por exemplo 68,5.'); return; }
+      const tg = $('#o-t').value.trim();
+      if (tg && !(num(tg) > 30 && num(tg) < 300)) { toast('Confira o peso meta em quilos.'); return; }
+      S.profile.targetWeight = tg ? String(Math.round(num(tg) * 10) / 10) : '';
       S.profile.height = String(Math.round(h));
       S.weights = S.weights.filter((x) => x.d !== today());
       S.weights.push({ id: uid(), d: today(), kg: Math.round(w * 10) / 10 });
@@ -1085,11 +1154,12 @@ document.addEventListener('click', (e) => {
   if (fdel) { const d = view.foodDay; S.food[d] = dayItems(d).filter((x) => x.id !== fdel.dataset.fdel); save(); render(); return; }
   const wdel = e.target.closest('[data-wdel]');
   if (wdel) { S.weights = S.weights.filter((w) => w.id !== wdel.dataset.wdel); view.wSel = null; save(); render(); return; }
+  const gt = e.target.closest('[data-goal]'); if (gt) { const g = (S.goals || []).find((x) => x.id === gt.dataset.goal); if (g) { g.done = !g.done; save(); render(); } return; }
+  const gd = e.target.closest('[data-goal-del]'); if (gd) { S.goals = (S.goals || []).filter((x) => x.id !== gd.dataset.goalDel); save(); render(); return; }
   const pl = e.target.closest('[data-pal]'); if (pl) { S.profile.palette = pl.dataset.pal; save(); applyPalette(pl.dataset.pal); render(); toast('Cores de ' + PAL.name + ' aplicadas.'); return; }
   const wp = e.target.closest('[data-wpt]'); if (wp) { view.wSel = +wp.dataset.wpt; const c = $('#w-card'); if (c) render(); return; }
   const cd = e.target.closest('[data-cday]'); if (cd) { if (cd.dataset.cday <= today()) { view.foodDay = cd.dataset.cday; render(); } return; }
   if (e.target.closest('#w-card')) { const ch = pickChoice(e); if (ch && ch.group === 'wrange') { view.wRange = ch.val; view.wSel = null; render(); return; } }
-  if (e.target.closest('#prof-form')) { const ch = pickChoice(e); if (ch) { setProfile(ch.group, ch.val); return; } }
   const a = e.target.closest('[data-act]'); if (!a) return;
   const med = () => S.meds.find((m) => m.id === a.dataset.id);
   switch (a.dataset.act) {
@@ -1106,15 +1176,14 @@ document.addEventListener('click', (e) => {
     case 'day-next': if (view.foodDay < today()) { view.foodDay = addDays(view.foodDay, 1); render(); } break;
     case 'food-add': foodSearch(a.dataset.meal); break;
     case 'weight-add': weightForm(); break;
+    case 'settings': view.settings = true; render(); window.scrollTo(0, 0); break;
+    case 'settings-back': view.settings = false; render(); window.scrollTo(0, 0); break;
+    case 'profile-edit': profileForm(); break;
+    case 'goal-add': goalForm(); break;
     case 'backup': backup(); break;
     case 'restore': restore(); break;
     case 'upd-check': case 'upd-go': case 'upd-close': case 'upd-browser': updateAction(a.dataset.act); break;
   }
-});
-document.addEventListener('change', (e) => {
-  const k = e.target.dataset && e.target.dataset.p;
-  if (!k || e.target.closest('#sheet') || e.target.closest('.onb')) return;
-  setProfile(k, e.target.value);
 });
 window.appResume = function () {
   if (upd.state === 'needperm' && NATIVE && window.Android.canInstall()) { startUpdate(); return; }

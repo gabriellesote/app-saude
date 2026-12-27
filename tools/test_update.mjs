@@ -32,7 +32,7 @@ await page.waitForTimeout(200);
 await page.screenshot({ path: '/tmp/shots/u4-erro.png' });
 await page.click('#upd-sheet [data-act="upd-browser"]');
 await page.click('#sheet-bg');
-await page.click('[data-tab="perfil"]');
+await page.click('[data-tab="perfil"]'); await page.click('[data-act="settings"]');
 await page.waitForTimeout(200);
 const card = await page.textContent('#upd-card');
 console.log('cartao perfil:', card.replace(/\s+/g, ' ').trim());
