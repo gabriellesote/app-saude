@@ -1,14 +1,15 @@
 // /home/user/app-saude/src/br/gabi/saude/Updater.java
 package br.gabi.saude;
 
-import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageInstaller;
+import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
@@ -16,12 +17,11 @@ import java.net.URL;
 
 /**
  * Atualização dentro do app: lê um arquivo de versão (JSON) num endereço https,
- * baixa o APK novo e abre a tela do Android para confirmar a instalação.
+ * baixa o APK novo para a pasta do app e abre o instalador do próprio Android.
  * Como todas as versões são assinadas com a mesma chave, o Android instala por cima
  * e os dados continuam no celular.
  */
 public class Updater {
-    static final int FLAG_MUTABLE = 0x02000000; // PendingIntent.FLAG_MUTABLE (API 31)
 
     static HttpURLConnection open(String url) throws Exception {
         String u = url;
@@ -41,13 +41,13 @@ public class Updater {
                 u = new URL(new URL(u), loc).toString();
                 continue;
             }
-            if (code != 200) throw new Exception("resposta " + code);
+            if (code != 200) throw new Exception("o servidor respondeu " + code);
             return c;
         }
         throw new Exception("redirecionamentos demais");
     }
 
-    /** Baixa o texto do arquivo de versão. */
+    /** Baixa um texto curto (arquivo de versão, busca de alimentos). */
     static String fetchText(String url) throws Exception {
         HttpURLConnection c = open(url);
         InputStream in = c.getInputStream();
@@ -82,44 +82,62 @@ public class Updater {
             i = new Intent(Settings.ACTION_SECURITY_SETTINGS);
         }
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        ctx.startActivity(i);
+        try { ctx.startActivity(i); }
+        catch (Exception e) {
+            Intent j = new Intent(Settings.ACTION_SECURITY_SETTINGS);
+            j.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            ctx.startActivity(j);
+        }
     }
 
-    public interface Progress { void update(int percent, String status); }
+    public interface Progress { void update(int percent); }
 
-    /** Baixa o APK direto para uma sessão de instalação do Android e pede a confirmação. */
-    static void downloadAndInstall(Context ctx, String apkUrl, Progress p) throws Exception {
-        PackageInstaller pi = ctx.getPackageManager().getPackageInstaller();
-        PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-        params.setAppPackageName(ctx.getPackageName());
-        int sid = pi.createSession(params);
-        PackageInstaller.Session s = pi.openSession(sid);
+    static File apkFile(Context ctx) {
+        File dir = new File(ctx.getCacheDir(), "update");
+        dir.mkdirs();
+        return new File(dir, ApkProvider.NAME);
+    }
+
+    /** Baixa o APK e confere se é mesmo uma versão mais nova deste app. */
+    static File download(Context ctx, String apkUrl, Progress p) throws Exception {
+        File f = apkFile(ctx);
+        File tmp = new File(f.getPath() + ".part");
+        HttpURLConnection c = open(apkUrl);
+        long len = c.getContentLength();
+        InputStream in = c.getInputStream();
+        OutputStream out = new FileOutputStream(tmp);
+        byte[] buf = new byte[65536];
+        long done = 0;
+        int n, last = -1;
         try {
-            HttpURLConnection c = open(apkUrl);
-            long len = c.getContentLength();
-            InputStream in = c.getInputStream();
-            OutputStream out = s.openWrite("app.apk", 0, len > 0 ? len : -1);
-            byte[] buf = new byte[65536];
-            long done = 0;
-            int n, last = -1;
             while ((n = in.read(buf)) > 0) {
                 out.write(buf, 0, n);
                 done += n;
                 int pct = len > 0 ? (int) (done * 100 / len) : -1;
-                if (pct != last) { last = pct; p.update(pct, "baixando"); }
+                if (pct != last) { last = pct; p.update(pct); }
             }
-            s.fsync(out);
+        } finally {
             out.close();
             in.close();
             c.disconnect();
-            p.update(100, "instalando");
-            Intent cb = new Intent(ctx, UpdateReceiver.class);
-            PendingIntent pend = PendingIntent.getBroadcast(ctx, sid, cb, PendingIntent.FLAG_UPDATE_CURRENT | FLAG_MUTABLE);
-            s.commit(pend.getIntentSender());
-            s.close();
-        } catch (Exception e) {
-            s.abandon();
-            throw e;
         }
+        if (len > 0 && done != len) throw new Exception("o download veio incompleto");
+        PackageInfo info = ctx.getPackageManager().getPackageArchiveInfo(tmp.getPath(), 0);
+        if (info == null) throw new Exception("o arquivo baixado não é um APK válido");
+        if (!ctx.getPackageName().equals(info.packageName)) throw new Exception("o arquivo baixado é de outro app");
+        PackageInfo mine = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
+        if (info.versionCode <= mine.versionCode) throw new Exception("o arquivo baixado não é mais novo que o app instalado");
+        if (f.exists()) f.delete();
+        if (!tmp.renameTo(f)) throw new Exception("não consegui salvar o arquivo");
+        f.setReadable(true, false);
+        return f;
+    }
+
+    /** Abre a tela de instalação do Android para o APK baixado. */
+    static void launchInstaller(Context ctx) {
+        Intent i = new Intent(Intent.ACTION_VIEW);
+        i.setDataAndType(ApkProvider.uri(), "application/vnd.android.package-archive");
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        ctx.startActivity(i);
     }
 }

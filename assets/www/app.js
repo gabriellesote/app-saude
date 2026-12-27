@@ -819,12 +819,13 @@ function renderHome() {
    ATUALIZAÇÃO DENTRO DO APP
    ====================================================== */
 const CFG = window.APP_CONFIG || {};
-let upd = { state: 'idle', info: null, pct: 0, msg: '' };
+let upd = { state: 'idle', info: null, pct: 0, msg: '', popupShown: false };
 function myVersion() { try { return NATIVE ? window.Android.versionCode() : 0; } catch (e) { return 0; } }
 function myVersionName() { try { return NATIVE ? window.Android.versionName() : 'prévia'; } catch (e) { return ''; } }
 function apkAllowed(u) { return typeof u === 'string' && (CFG.allowedApkPrefixes || []).some((p) => u.indexOf(p) === 0); }
 function checkUpdate(manual) {
   if (!NATIVE || !CFG.updateUrl) { if (manual) toast('A busca por atualizações funciona no app instalado.'); return; }
+  if (['downloading', 'installing'].indexOf(upd.state) >= 0) return;
   upd.state = 'checking'; upd.manual = !!manual; refreshUpdateUi();
   window.Android.checkUpdate(CFG.updateUrl + '?t=' + Date.now());
 }
@@ -832,17 +833,22 @@ window.onUpdateInfo = function (text) {
   S.meta.lastUpdateCheck = Date.now(); save();
   let info = null;
   try { if (text.indexOf('ERRO:') !== 0) info = JSON.parse(text); } catch (e) { }
-  if (!info || !info.versionCode) { upd.state = 'error'; upd.msg = 'Não consegui verificar agora.'; refreshUpdateUi(); return; }
-  if (info.versionCode > myVersion() && apkAllowed(info.apk)) { upd.state = 'available'; upd.info = info; }
-  else { upd.state = 'latest'; if (upd.manual) toast('Você já está na versão mais nova.'); }
+  if (!info || !info.versionCode) {
+    upd.state = 'idle'; upd.msg = 'Não consegui verificar agora. Confira a internet.';
+    if (upd.manual) toast(upd.msg);
+    refreshUpdateUi(); return;
+  }
+  upd.msg = '';
+  if (info.versionCode > myVersion() && apkAllowed(info.apk)) {
+    upd.state = 'available'; upd.info = info;
+    if (upd.manual || !upd.popupShown) showUpdatePopup();
+  } else { upd.state = 'latest'; if (upd.manual) toast('Você já está na versão mais nova, miau!'); }
   refreshUpdateUi();
 };
 window.onUpdateStatus = function (status, detail) {
   if (status === 'baixando') { upd.state = 'downloading'; upd.pct = parseInt(detail, 10); }
-  else if (status === 'instalando') { upd.state = 'installing'; }
-  else if (status === 'cancelado') { upd.state = 'available'; toast('Atualização cancelada. Você pode tentar de novo quando quiser.'); }
-  else if (status === 'erro') { upd.state = 'available'; upd.msg = detail; toast('A atualização não deu certo. Tente de novo.'); }
-  else if (status === 'ok') { upd.state = 'latest'; }
+  else if (status === 'abrindo') { upd.state = 'installing'; }
+  else if (status === 'erro') { upd.state = 'failed'; upd.msg = detail || 'erro desconhecido'; }
   refreshUpdateUi();
 };
 function startUpdate() {
@@ -852,8 +858,35 @@ function startUpdate() {
     window.Android.openInstallPermission();
     return;
   }
-  upd.state = 'downloading'; upd.pct = 0; refreshUpdateUi();
+  upd.state = 'downloading'; upd.pct = 0; upd.msg = ''; refreshUpdateUi();
   window.Android.installUpdate(upd.info.apk);
+}
+function showUpdatePopup() {
+  upd.popupShown = true;
+  if (onb !== null) return; // não interrompe o passo a passo
+  if (!$('#sheet-wrap').hidden && !$('#upd-sheet')) return; // outra janela aberta
+  openSheet('<div id="upd-sheet">' + updateSheetHtml() + '</div>');
+}
+function updateSheetHtml() {
+  const i = upd.info || {};
+  const head = '<div class="upd-hero">' + jabu({ prop: 'coracao', mood: upd.state === 'failed' ? 'alerta' : 'feliz' }) + '</div>';
+  switch (upd.state) {
+    case 'needperm':
+      return head + '<h2>Falta uma permissão</h2><p class="small muted" style="margin-bottom:16px">Na tela que abriu, ative <b>Permitir desta fonte</b> para o Jabu Saúde e volte para cá. A atualização continua sozinha.</p>' +
+        '<button class="btn block" data-act="upd-go">Já permiti, continuar</button><button class="btn block ghost" style="margin-top:10px" data-act="upd-close">Agora não</button>';
+    case 'downloading':
+      return head + '<h2>Baixando a versão ' + esc(i.versionName) + '</h2><div class="bar" style="margin:16px 0 8px"><i style="width:' + Math.max(3, upd.pct || 0) + '%"></i></div><p class="small muted">' + (upd.pct >= 0 ? upd.pct + '%' : 'Aguarde um pouquinho...') + '</p>';
+    case 'installing':
+      return head + '<h2>Quase lá</h2><p class="small muted" style="margin-bottom:16px">Toque em <b>Atualizar</b> na tela do Android. Seus registros continuam guardados.</p>' +
+        '<button class="btn block ghost" data-act="upd-go">Abrir a instalação de novo</button>';
+    case 'failed':
+      return head + '<h2>A atualização não deu certo</h2><p class="small muted" style="margin-bottom:6px">Motivo: ' + esc(upd.msg) + '</p><p class="small muted" style="margin-bottom:16px">Você pode tentar de novo ou baixar pelo navegador e instalar por cima. Seus registros continuam guardados.</p>' +
+        '<button class="btn block" data-act="upd-go">Tentar de novo</button><button class="btn block ghost" style="margin-top:10px" data-act="upd-browser">Baixar pelo navegador</button>';
+    default:
+      return head + '<h2>Tem versão nova, miau!</h2><p class="small muted" style="margin:-4px 0 10px">Versão ' + esc(i.versionName) + '</p>' +
+        (i.notes ? '<p class="small" style="margin-bottom:16px">' + esc(i.notes) + '</p>' : '') +
+        '<button class="btn block" data-act="upd-go">Atualizar</button><button class="btn block ghost" style="margin-top:10px" data-act="upd-close">Agora não</button>';
+  }
 }
 function updateBlock() {
   const v = 'Versão ' + esc(myVersionName());
@@ -861,17 +894,28 @@ function updateBlock() {
   switch (upd.state) {
     case 'checking': return '<p class="small">' + v + '</p><p class="small muted" style="margin-top:6px">Procurando atualização...</p>';
     case 'available': return '<p class="small"><b>Versão ' + esc(i.versionName) + ' disponível</b></p>' + (i.notes ? '<p class="small muted" style="margin:6px 0 0">' + esc(i.notes) + '</p>' : '') + '<button class="btn sm" style="margin-top:12px" data-act="upd-go">Atualizar agora</button>';
-    case 'needperm': return '<p class="small">Para atualizar, permita que o Jabu Saúde instale apps. Na tela que abriu, ative a opção e volte aqui.</p><button class="btn sm" style="margin-top:12px" data-act="upd-go">Já permiti, continuar</button>';
+    case 'needperm': return '<p class="small">Permita que o Jabu Saúde instale apps e volte aqui.</p><button class="btn sm" style="margin-top:12px" data-act="upd-go">Já permiti, continuar</button>';
     case 'downloading': return '<p class="small">Baixando a versão ' + esc(i.versionName) + '...</p><div class="bar" style="margin-top:10px"><i style="width:' + Math.max(3, upd.pct || 0) + '%"></i></div>';
-    case 'installing': return '<p class="small">Quase lá. Confirme em <b>Atualizar</b> na tela do Android.</p>';
-    default: return '<div class="row between"><p class="small">' + v + (upd.state === 'error' ? '<br><span class="muted">' + esc(upd.msg) + '</span>' : '') + '</p><button class="btn sm soft" data-act="upd-check">Procurar</button></div>';
+    case 'installing': return '<p class="small">Toque em <b>Atualizar</b> na tela do Android.</p><button class="btn sm ghost" style="margin-top:12px" data-act="upd-go">Abrir de novo</button>';
+    case 'failed': return '<p class="small"><b>A atualização não deu certo.</b></p><p class="small muted" style="margin-top:4px">Motivo: ' + esc(upd.msg) + '</p><div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn sm" data-act="upd-go">Tentar de novo</button><button class="btn sm ghost" data-act="upd-browser">Baixar pelo navegador</button></div>';
+    default: return '<div class="row between"><p class="small">' + v + (upd.msg ? '<br><span class="muted">' + esc(upd.msg) + '</span>' : '') + '</p><button class="btn sm soft" data-act="upd-check">Procurar</button></div>';
   }
 }
 function refreshUpdateUi() {
   const c = $('#upd-card'); if (c) c.innerHTML = updateBlock();
+  const s = $('#upd-sheet'); if (s) s.innerHTML = updateSheetHtml();
   const h = $('#home-update');
-  if (h) h.innerHTML = (['available', 'downloading', 'installing', 'needperm'].indexOf(upd.state) >= 0) ? '<div class="card update">' + updateBlock() + '</div>' : '';
+  if (h) h.innerHTML = (['available', 'downloading', 'installing', 'needperm', 'failed'].indexOf(upd.state) >= 0) ? '<div class="card update">' + updateBlock() + '</div>' : '';
 }
+function updateAction(act) {
+  if (act === 'upd-check') checkUpdate(true);
+  else if (act === 'upd-go') { if (upd.state === 'installing') { window.Android.installUpdate(upd.info.apk); upd.state = 'downloading'; refreshUpdateUi(); } else startUpdate(); }
+  else if (act === 'upd-close') closeSheet();
+  else if (act === 'upd-browser') { const u = upd.info && upd.info.apk; if (apkAllowed(u)) window.Android.openUrl(u); }
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('#upd-sheet [data-act]'); if (b) updateAction(b.dataset.act);
+});
 
 /* ======================================================
    PRIMEIRA VEZ: passo a passo
@@ -980,6 +1024,7 @@ document.addEventListener('keydown', (e) => {
 
 /* ---------- eventos ---------- */
 document.addEventListener('click', (e) => {
+  if (!e.target.isConnected) return; // o clique já foi tratado e a tela mudou
   if (e.target.closest('#sheet-bg')) { closeSheet(); return; }
   if (e.target.closest('#sheet') || e.target.closest('.onb')) return; // cada janela trata os próprios cliques
   const t = e.target.closest('[data-tab]'); if (t) { go(t.dataset.tab); return; }
@@ -1007,8 +1052,7 @@ document.addEventListener('click', (e) => {
     case 'weight-add': weightForm(); break;
     case 'backup': backup(); break;
     case 'restore': restore(); break;
-    case 'upd-check': checkUpdate(true); break;
-    case 'upd-go': startUpdate(); break;
+    case 'upd-check': case 'upd-go': case 'upd-close': case 'upd-browser': updateAction(a.dataset.act); break;
   }
 });
 document.addEventListener('change', (e) => {
@@ -1017,7 +1061,8 @@ document.addEventListener('change', (e) => {
   setProfile(k, e.target.value);
 });
 window.appResume = function () {
-  if (upd.state === 'needperm' && NATIVE && window.Android.canInstall()) startUpdate();
+  if (upd.state === 'needperm' && NATIVE && window.Android.canInstall()) { startUpdate(); return; }
+  if (NATIVE && Date.now() - (S.meta.lastUpdateCheck || 0) > 30 * 60000 && ['idle', 'latest'].indexOf(upd.state) >= 0) checkUpdate(false);
   if (!$('#sheet-wrap').hidden) return;
   const ae = document.activeElement;
   if (ae && /INPUT|SELECT|TEXTAREA/.test(ae.tagName)) return;
@@ -1027,5 +1072,5 @@ window.appResume = function () {
 /* ---------- início ---------- */
 render();
 syncReminders();
-if (NATIVE && Date.now() - (S.meta.lastUpdateCheck || 0) > 6 * 3600000) setTimeout(() => checkUpdate(false), 1500);
+if (NATIVE) setTimeout(() => checkUpdate(false), 1200);
 })();

@@ -1,6 +1,6 @@
 {
-  "versionCode": 3,
-  "versionName": "1.2",
+  "versionCode": 4,
+  "versionName": "1.3",
   "apk": "https://raw.githubusercontent.com/gabriellesote/app-saude/main/atualizacao/jabu-saude.apk",
-  "notes": "Nova Jabu, tela inicial com cards novos, campos mais bonitos, data digitada só com números e passo a passo na primeira vez."
+  "notes": "Atualização pelo app mais confiável e aviso de versão nova ao abrir o app."
 }

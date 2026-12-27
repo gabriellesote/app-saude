@@ -104,20 +104,41 @@ public class Bridge {
     @JavascriptInterface
     public void openInstallPermission() { Updater.openInstallPermissionScreen(act); }
 
-    /** Baixa e instala o APK novo; o andamento chega em window.onUpdateStatus. */
+    /** Baixa o APK novo e abre o instalador do Android; o andamento chega em window.onUpdateStatus. */
     @JavascriptInterface
     public void installUpdate(final String apkUrl) {
         new Thread(new Runnable() {
             public void run() {
                 try {
-                    Updater.downloadAndInstall(act.getApplicationContext(), apkUrl, new Updater.Progress() {
-                        public void update(int pct, String status) { MainActivity.report(status, String.valueOf(pct)); }
+                    Updater.download(act.getApplicationContext(), apkUrl, new Updater.Progress() {
+                        public void update(int pct) { MainActivity.report("baixando", String.valueOf(pct)); }
+                    });
+                    act.runOnUiThread(new Runnable() {
+                        public void run() {
+                            try {
+                                Updater.launchInstaller(act);
+                                MainActivity.report("abrindo", "");
+                            } catch (Exception e) {
+                                MainActivity.report("erro", "não consegui abrir o instalador (" + e.getMessage() + ")");
+                            }
+                        }
                     });
                 } catch (Exception e) {
                     MainActivity.report("erro", String.valueOf(e.getMessage()));
                 }
             }
         }).start();
+    }
+
+    /** Abre um endereço https no navegador do celular (plano B da atualização). */
+    @JavascriptInterface
+    public void openUrl(final String url) {
+        if (url == null || !url.startsWith("https://")) return;
+        act.runOnUiThread(new Runnable() {
+            public void run() {
+                try { act.startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))); } catch (Exception e) { }
+            }
+        });
     }
 
     /** Abre o menu de compartilhar do Android com um texto (backup dos dados). */

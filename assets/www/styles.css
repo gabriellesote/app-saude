@@ -209,3 +209,6 @@ textarea.input{min-height:84px;resize:vertical}
 .next-box.late{background:#FBDAD6}
 .next-box.late b{color:#B2443B}
 .next-box.none{background:var(--surface2)}
+.upd-hero{width:120px;height:120px;margin:0 auto 6px}
+#upd-sheet h2{text-align:center;margin-bottom:8px}
+#upd-sheet>p{text-align:center}

@@ -2,8 +2,8 @@
 <!-- /home/user/app-saude/AndroidManifest.xml -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="br.gabi.saude"
-    android:versionCode="3"
-    android:versionName="1.2">
+    android:versionCode="4"
+    android:versionName="1.3">
 
     <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="34" />
 
@@ -36,7 +36,12 @@
         </activity>
 
         <receiver android:name=".ReminderReceiver" android:exported="false" />
-        <receiver android:name=".UpdateReceiver" android:exported="false" />
+
+        <provider
+            android:name=".ApkProvider"
+            android:authorities="br.gabi.saude.atualizacao"
+            android:exported="false"
+            android:grantUriPermissions="true" />
 
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter>

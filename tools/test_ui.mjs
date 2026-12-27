@@ -14,7 +14,7 @@ await page.addInitScript(() => {
   window.Android = {
     schedule: (id, at, t, b) => window.__sched.push({ id, at: new Date(at).toISOString(), t }), cancel() {}, cancelAll() { window.__sched = []; },
     notificationsAllowed: () => true, askNotifications() {}, testNotification() {}, share() {},
-    versionCode: () => 1, versionName: () => '1.0', canInstall: () => true, openInstallPermission() {},
+    versionCode: () => 2, versionName: () => '1.1', canInstall: () => true, openInstallPermission() {},
     checkUpdate(u) { setTimeout(() => window.onUpdateInfo(JSON.stringify({ versionCode: 2, versionName: '1.1', apk: 'https://github.com/gabriellesote/app-saude/releases/download/v1.1/jabu-saude.apk', notes: 'Teste de atualização.' })), 50); },
     installUpdate() { window.onUpdateStatus('baixando', '40'); }, httpGet() {}
   };
