@@ -19,10 +19,10 @@
     askNotifications: function () {},
     testNotification: function () { banner('Teste do lembrete', 'Assim seus lembretes de remédio vão aparecer.'); },
     share: function () { banner('Prévia', 'No celular, aqui abre o menu de compartilhar com a cópia dos dados.'); },
-    versionCode: function () { return 8; },
-    versionName: function () { return '1.7 (prévia)'; },
+    versionCode: function () { return 9; },
+    versionName: function () { return '1.8 (prévia)'; },
     // na prévia, finge que existe uma versão nova para mostrar o aviso
-    checkUpdate: function () { setTimeout(function () { window.onUpdateInfo(JSON.stringify({ versionCode: 9, versionName: '1.8 (exemplo)', apk: 'https://raw.githubusercontent.com/gabriellesote/app-saude/main/atualizacao/jabu-saude.apk', notes: 'Exemplo do aviso de versão nova. Na prévia nada é instalado.' })); }, 300); },
+    checkUpdate: function () { setTimeout(function () { window.onUpdateInfo(JSON.stringify({ versionCode: 10, versionName: '1.9 (exemplo)', apk: 'https://raw.githubusercontent.com/gabriellesote/app-saude/main/atualizacao/jabu-saude.apk', notes: 'Exemplo do aviso de versão nova. Na prévia nada é instalado.' })); }, 300); },
     canInstall: function () { return true; },
     openInstallPermission: function () {},
     installUpdate: function () {

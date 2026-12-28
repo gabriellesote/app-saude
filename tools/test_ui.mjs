@@ -33,6 +33,8 @@ await page.click('[data-onb="next"]');
 await page.click('[data-group="activity"] [data-val="1.375"]');
 await page.screenshot({ path: '/tmp/shots/o3-atividade.png' });
 await page.click('[data-onb="next"]');
+await page.screenshot({ path: '/tmp/shots/o3b-objetivo.png' });
+await page.click('[data-onb="next"]');
 await page.click('[data-onb="next"]');
 await page.screenshot({ path: '/tmp/shots/o4-resultado.png' });
 await page.click('[data-onb="next"]');
