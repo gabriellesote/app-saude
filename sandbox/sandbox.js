@@ -19,10 +19,10 @@
     askNotifications: function () {},
     testNotification: function () { banner('Teste do lembrete', 'Assim seus lembretes de remédio vão aparecer.'); },
     share: function () { banner('Prévia', 'No celular, aqui abre o menu de compartilhar com a cópia dos dados.'); },
-    versionCode: function () { return 7; },
-    versionName: function () { return '1.6 (prévia)'; },
+    versionCode: function () { return 8; },
+    versionName: function () { return '1.7 (prévia)'; },
     // na prévia, finge que existe uma versão nova para mostrar o aviso
-    checkUpdate: function () { setTimeout(function () { window.onUpdateInfo(JSON.stringify({ versionCode: 8, versionName: '1.7 (exemplo)', apk: 'https://raw.githubusercontent.com/gabriellesote/app-saude/main/atualizacao/jabu-saude.apk', notes: 'Exemplo do aviso de versão nova. Na prévia nada é instalado.' })); }, 300); },
+    checkUpdate: function () { setTimeout(function () { window.onUpdateInfo(JSON.stringify({ versionCode: 9, versionName: '1.8 (exemplo)', apk: 'https://raw.githubusercontent.com/gabriellesote/app-saude/main/atualizacao/jabu-saude.apk', notes: 'Exemplo do aviso de versão nova. Na prévia nada é instalado.' })); }, 300); },
     canInstall: function () { return true; },
     openInstallPermission: function () {},
     installUpdate: function () {
@@ -70,6 +70,10 @@
         { id: 'f2', meal: 'cafe', fid: 't53', name: 'Pão, trigo, francês', grams: 50, qty: '', kcal: 150, p: 4, c: 29.3, g: 1.6 },
         { id: 'f3', meal: 'almoco', fid: 't3', name: 'Arroz, tipo 1, cozido', grams: 120, qty: '', kcal: 154, p: 3, c: 33.7, g: 0.2 }
       ];
+      S.favs = ['t488', 't53', 'e9034'];
+      S.combos = [{ id: 'c1', name: 'Café da manhã de sempre', items: [
+        { fid: 't488', name: 'Ovo, de galinha, inteiro, cozido/10minutos', grams: 90, qty: '2 unidades (90 g)', kcal: 131.4, p: 12, c: 0.5, g: 8.6 },
+        { fid: 't53', name: 'Pão, trigo, francês', grams: 50, qty: '1 unidade (50 g)', kcal: 150, p: 4, c: 29.3, g: 1.6 }] }];
       try { localStorage.setItem('jabu.v1', JSON.stringify(S)); } catch (err) {}
       location.reload();
     };

@@ -1,6 +1,6 @@
 {
-  "versionCode": 7,
-  "versionName": "1.6",
+  "versionCode": 8,
+  "versionName": "1.7",
   "apk": "https://raw.githubusercontent.com/gabriellesote/app-saude/main/atualizacao/jabu-saude.apk",
-  "notes": "Perfil mais bonitinho: cartão de topo novo, atributos em cards coloridos, anel do peso meta e metas com progresso."
+  "notes": "Busca de alimentos maior: entende nomes populares (miojo, pão de sal), tem pratos comuns como pizza e brigadeiro, procura produtos de marca na internet e por código de barras. Agora dá para favoritar alimentos e salvar refeições."
 }
